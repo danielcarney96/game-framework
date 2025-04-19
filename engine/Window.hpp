@@ -7,7 +7,7 @@ namespace Engine
     class Window
     {
     public:
-        Window(int width, int height, const char *title);
+        Window(const char *title, int width = 600, int height = 400);
         ~Window();
 
         SDL_Window *getWindow() const;

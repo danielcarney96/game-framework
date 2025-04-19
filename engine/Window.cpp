@@ -2,7 +2,7 @@
 
 namespace Engine
 {
-    Window::Window(int width, int height, const char *title) : window(NULL)
+    Window::Window(const char *title, int width, int height) : window(NULL)
     {
         window = SDL_CreateWindow(
             title,
