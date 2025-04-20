@@ -1,7 +1,8 @@
 #include <iostream>
+#include <SDL_image.h>
 #include "engine/Window.hpp"
 #include "engine/Init.hpp"
-#include <SDL_image.h>
+#include "engine/Player.hpp"
 
 bool init()
 {
@@ -65,8 +66,7 @@ int main(int argc, char *args[])
     bool quit = false;
 
     SDL_Rect planet_pos;
-    double planet_x = 0.0;
-    double planet_y = 0.0;
+    Engine::Player *player = new Engine::Player(0.0, 0.0);
 
     while (!quit)
     {
@@ -79,32 +79,15 @@ int main(int argc, char *args[])
             case SDL_QUIT:
                 quit = true;
                 break;
-            case SDL_KEYDOWN:
-                switch (event.key.keysym.sym)
-                {
-                case SDLK_UP:
-                    planet_y -= 10;
-                    break;
-                case SDLK_DOWN:
-                    planet_y += 10;
-                    break;
-                case SDLK_LEFT:
-                    planet_x -= 10;
-                    break;
-                case SDLK_RIGHT:
-                    planet_x += 10;
-                    break;
-                default:
-                    break;
-                }
-                break;
             default:
                 break;
             }
+
+            player->handleEvent(event);
         }
 
-        planet_pos.x = planet_x;
-        planet_pos.y = planet_y;
+        planet_pos.x = player->getX();
+        planet_pos.y = player->getY();
 
         SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0, 0, 0));
         SDL_BlitSurface(planetSurface, NULL, screenSurface, &planet_pos);
