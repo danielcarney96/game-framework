@@ -9,8 +9,9 @@ find_package(SDL2_image REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 
 file(GLOB ENGINE_SOURCES engine/*.cpp)
+file(GLOB GAME_SOURCES game/*.cpp)
 
-add_executable(app main.cpp ${ENGINE_SOURCES})
+add_executable(app main.cpp ${ENGINE_SOURCES} ${GAME_SOURCES})
 
 set(SDL2
   /Library/Frameworks/SDL2.framework)
@@ -32,4 +33,5 @@ target_include_directories(
     ${SDL2_image}/Versions/A/Headers
     ${SDL2_ttf}/Versions/A/Headers
     engine
+    game
 )
