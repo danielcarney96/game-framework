@@ -2,7 +2,7 @@
 
 namespace Engine
 {
-    Player::Player(double x, double y) : x(x), y(y), velocity_x(10), velocity_y(10), texture(nullptr)
+    Player::Player(double x, double y) : x(x), y(y), velocity(50), velocity_x(0), velocity_y(0), texture(nullptr)
     {
     }
 }

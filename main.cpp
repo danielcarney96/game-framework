@@ -68,6 +68,20 @@ int main(int argc, char *args[])
     SDL_Rect planet_pos;
     Engine::Player *player = new Engine::Player(0.0, 0.0);
 
+    SDL_Surface *backgroundTile = loadSurface("assets/Background.png", screenSurface->format);
+    if (backgroundTile == NULL)
+    {
+        printf("Failed to load background tile.\n");
+        exit(3);
+    }
+
+    int tileW = backgroundTile->w;
+    int tileH = backgroundTile->h;
+    int screenW = screenSurface->w;
+    int screenH = screenSurface->h;
+
+    int lastTicks = SDL_GetTicks64();
+
     while (!quit)
     {
         SDL_Event event;
@@ -86,11 +100,27 @@ int main(int argc, char *args[])
             player->handleEvent(event);
         }
 
-        planet_pos.x = player->getX();
-        planet_pos.y = player->getY();
-
         SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0, 0, 0));
-        SDL_BlitSurface(planetSurface, NULL, screenSurface, &planet_pos);
+
+        for (int y = 0; y < screenH; y += tileH)
+        {
+            for (int x = 0; x < screenW; x += tileW)
+            {
+                SDL_Rect destRect = {x, y, tileW, tileH};
+                SDL_BlitSurface(backgroundTile, NULL, screenSurface, &destRect);
+            }
+        }
+
+        int nowTicks = SDL_GetTicks64();
+        float deltaTime = (nowTicks - lastTicks) * 0.001;
+        lastTicks = nowTicks;
+
+        player->update(deltaTime);
+
+        SDL_Rect playerPos;
+        playerPos.x = static_cast<int>(player->getX());
+        playerPos.y = static_cast<int>(player->getY());
+        SDL_BlitSurface(planetSurface, NULL, screenSurface, &playerPos);
 
         SDL_UpdateWindowSurface(window->getWindow());
     }

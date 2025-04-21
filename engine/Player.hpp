@@ -11,24 +11,44 @@ namespace Engine
 
         void handleEvent(SDL_Event &e)
         {
-            if (e.type == SDL_KEYDOWN)
+            if (e.type == SDL_KEYDOWN && e.key.repeat == 0)
             {
                 switch (e.key.keysym.sym)
                 {
                 case SDLK_UP:
-                    y -= velocity_y;
+                    velocity_y = -velocity;
                     break;
                 case SDLK_DOWN:
-                    y += velocity_y;
+                    velocity_y = velocity;
                     break;
                 case SDLK_LEFT:
-                    x -= velocity_x;
+                    velocity_x = -velocity;
                     break;
                 case SDLK_RIGHT:
-                    x += velocity_x;
+                    velocity_x = velocity;
                     break;
                 }
             }
+            else if (e.type == SDL_KEYUP && e.key.repeat == 0)
+            {
+                switch (e.key.keysym.sym)
+                {
+                case SDLK_UP:
+                case SDLK_DOWN:
+                    velocity_y = 0;
+                    break;
+                case SDLK_LEFT:
+                case SDLK_RIGHT:
+                    velocity_x = 0;
+                    break;
+                }
+            }
+        }
+
+        void update(float deltaTime)
+        {
+            x += velocity_x * deltaTime;
+            y += velocity_y * deltaTime;
         }
 
         void setVelocityX(double velocity)
@@ -52,7 +72,7 @@ namespace Engine
         }
 
     private:
-        double x, y, velocity_x = 0, velocity_y = 0;
+        double x, y, velocity = 0, velocity_x = 0, velocity_y = 0;
         SDL_Texture *texture;
     };
 }
