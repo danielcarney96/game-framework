@@ -16,6 +16,9 @@ namespace Game
 
         void update(float deltaTime) override;
 
+        double getX();
+        double getY();
+
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
     };

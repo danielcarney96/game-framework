@@ -82,4 +82,14 @@ namespace Game
         texturePosition.x = static_cast<int>(positionX);
         texturePosition.y = static_cast<int>(positionY);
     }
+
+    double Player::getX()
+    {
+        return positionX;
+    }
+
+    double Player::getY()
+    {
+        return positionY;
+    }
 }
