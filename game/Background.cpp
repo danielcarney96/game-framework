@@ -1,12 +1,10 @@
 #include "Background.hpp"
-#include "../engine/TextureManager.hpp"
 
 namespace Game
 {
-    bool Background::load(SDL_Surface *screenSurface)
+    bool Background::load(Engine::Renderer *renderer)
     {
-        texture = Engine::TextureManager::loadSurface("assets/Background.png", screenSurface->format);
-
+        texture = new Engine::Texture("assets/Background.png", renderer);
         if (texture == NULL)
         {
             return false;
@@ -15,20 +13,15 @@ namespace Game
         return true;
     }
 
-    void Background::render(SDL_Surface *screenSurface)
+    void Background::render(Engine::Renderer *renderer, int w, int h)
     {
-        int textureW = texture->w;
-        int textureH = texture->h;
-        int screenW = screenSurface->w;
-        int screenH = screenSurface->h;
-
-        // Copy texture across screen
-        for (int y = 0; y < screenH; y += textureH)
+        for (int i = 0; i < w; i += texture->getWidth())
         {
-            for (int x = 0; x < screenW; x += textureW)
+            for (int j = 0; j < h; j += texture->getHeight())
             {
-                SDL_Rect destRect = {x, y, textureW, textureH};
-                SDL_BlitSurface(texture, NULL, screenSurface, &destRect);
+                SDL_Rect destRect = {i, j, texture->getWidth(), texture->getHeight()};
+
+                renderer->render(i, j, texture->getHeight(), texture->getWidth(), texture->getTexture());
             }
         }
     }

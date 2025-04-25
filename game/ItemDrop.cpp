@@ -1,12 +1,11 @@
 #include <iostream>
 #include "ItemDrop.hpp"
-#include "../engine/TextureManager.hpp"
+#include "../engine/Texture.hpp"
 
 namespace Game
 {
     ItemDrop::ItemDrop(
-        SDL_Surface *texture,
-        SDL_Rect texturePosition) : Engine::Entity(texture, texturePosition)
+        SDL_Rect texturePosition) : Engine::Entity(texturePosition)
     {
         positionX = static_cast<float>(texturePosition.x);
         positionY = static_cast<float>(texturePosition.y);
@@ -16,20 +15,20 @@ namespace Game
     {
         if (texture)
         {
-            SDL_FreeSurface(texture);
+            delete texture;
         }
     }
 
-    bool ItemDrop::load(SDL_Surface *screenSurface)
+    bool ItemDrop::load(Engine::Renderer *renderer)
     {
-        texture = Engine::TextureManager::loadSurface("assets/Terran.png", screenSurface->format);
+        texture = new Engine::Texture("assets/Terran.png", renderer);
         if (texture == NULL)
         {
             return false;
         }
 
-        texturePosition.w = texture->w;
-        texturePosition.h = texture->h;
+        texturePosition.w = texture->getWidth();
+        texturePosition.h = texture->getHeight();
 
         return true;
     }

@@ -2,16 +2,17 @@
 
 #include <SDL.h>
 #include "../engine/Entity.hpp"
+#include "../engine/Renderer.hpp"
 
 namespace Game
 {
     class ItemDrop : public Engine::Entity
     {
     public:
-        ItemDrop(SDL_Surface *texture, SDL_Rect texturePosition);
+        ItemDrop(SDL_Rect texturePosition);
         ~ItemDrop();
 
-        bool load(SDL_Surface *screenSurface);
+        bool load(Engine::Renderer *renderer);
         void handleEvent(SDL_Event &e);
 
         void update(float deltaTime) override;

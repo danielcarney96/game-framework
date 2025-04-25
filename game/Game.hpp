@@ -2,9 +2,9 @@
 
 #include <vector>
 #include <SDL.h>
-#include <SDL_image.h>
 #include "Player.hpp"
 #include "Background.hpp"
+#include "../engine/Renderer.hpp"
 
 namespace Game
 {
@@ -25,6 +25,7 @@ namespace Game
     private:
         SDL_Window *window;
         SDL_Surface *screenSurface;
+        Engine::Renderer *renderer;
 
         Player *player;
         Background *background;

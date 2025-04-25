@@ -1,13 +1,12 @@
 #include <iostream>
 #include "Player.hpp"
-#include "../engine/TextureManager.hpp"
+#include "../engine/Texture.hpp"
 
 namespace Game
 {
     Player::Player(
-        SDL_Surface *texture,
         SDL_Rect texturePosition,
-        double moveSpeed) : Engine::Entity(texture, texturePosition),
+        double moveSpeed) : Engine::Entity(texturePosition),
                             moveSpeed(moveSpeed),
                             velocityX(0),
                             velocityY(0)
@@ -20,20 +19,20 @@ namespace Game
     {
         if (texture)
         {
-            SDL_FreeSurface(texture);
+            delete texture;
         }
     }
 
-    bool Player::load(SDL_Surface *screenSurface)
+    bool Player::load(Engine::Renderer *renderer)
     {
-        texture = Engine::TextureManager::loadSurface("assets/Baren.png", screenSurface->format);
+        texture = new Engine::Texture("assets/Baren.png", renderer);
         if (texture == NULL)
         {
             return false;
         }
 
-        texturePosition.w = texture->w;
-        texturePosition.h = texture->h;
+        texturePosition.w = texture->getWidth();
+        texturePosition.h = texture->getHeight();
 
         return true;
     }

@@ -1,4 +1,5 @@
 #include "Game.hpp"
+#include <SDL_image.h>
 
 namespace Game
 {
@@ -38,6 +39,13 @@ namespace Game
             return false;
         }
 
+        renderer = new Engine::Renderer(window, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+        if (renderer == NULL)
+        {
+            printf("Failed to setup renderer\n");
+            return false;
+        }
+
         screenSurface = SDL_GetWindowSurface(window);
         if (screenSurface == NULL)
         {
@@ -45,11 +53,11 @@ namespace Game
             return false;
         }
 
-        player = new Player(nullptr, SDL_Rect{0, 0}, 100);
-        player->load(screenSurface);
+        player = new Player(SDL_Rect{0, 0}, 100);
+        player->load(renderer);
 
         background = new Background();
-        background->load(screenSurface);
+        background->load(renderer);
 
         isRunning = true;
         return true;
@@ -79,10 +87,13 @@ namespace Game
     {
         SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0, 0, 0));
 
-        background->render(screenSurface);
-        player->render(screenSurface);
+        SDL_SetRenderDrawColor(renderer->getRenderer(), 0xFF, 0xFF, 0xFF, 0xFF);
+        SDL_RenderClear(renderer->getRenderer());
 
-        SDL_UpdateWindowSurface(window);
+        background->render(renderer, screenSurface->w, screenSurface->h);
+        renderer->render(player->getX(), player->getY(), player->getTexture()->getHeight(), player->getTexture()->getWidth(), player->getTexture()->getTexture());
+
+        SDL_RenderPresent(renderer->getRenderer());
     }
 
     bool Game::running() const
@@ -102,6 +113,12 @@ namespace Game
         {
             SDL_DestroyWindowSurface(window);
             window = nullptr;
+        }
+
+        if (renderer)
+        {
+            delete renderer;
+            renderer = nullptr;
         }
 
         IMG_Quit();

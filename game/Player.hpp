@@ -8,10 +8,10 @@ namespace Game
     class Player : public Engine::Entity
     {
     public:
-        Player(SDL_Surface *texture, SDL_Rect texturePosition, double moveSpeed);
+        Player(SDL_Rect texturePosition, double moveSpeed);
         ~Player();
 
-        bool load(SDL_Surface *screenSurface);
+        bool load(Engine::Renderer *renderer);
         void handleEvent(SDL_Event &e);
 
         void update(float deltaTime) override;
