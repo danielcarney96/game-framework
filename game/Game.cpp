@@ -52,7 +52,7 @@ namespace Game
             return false;
         }
 
-        player = new Player(SDL_Rect{0, 0}, 100);
+        player = new Player(SDL_Rect{0, 0}, 200);
         if (!player->load(renderer))
         {
             printf("Failed to load player texture\n");

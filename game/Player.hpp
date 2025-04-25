@@ -21,5 +21,10 @@ namespace Game
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
+
+        bool keyUp = false;
+        bool keyDown = false;
+        bool keyLeft = false;
+        bool keyRight = false;
     };
 }

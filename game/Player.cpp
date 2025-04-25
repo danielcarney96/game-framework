@@ -44,16 +44,16 @@ namespace Game
             switch (e.key.keysym.sym)
             {
             case SDLK_UP:
-                velocityY = -moveSpeed;
+                keyUp = true;
                 break;
             case SDLK_DOWN:
-                velocityY = moveSpeed;
+                keyDown = true;
                 break;
             case SDLK_LEFT:
-                velocityX = -moveSpeed;
+                keyLeft = true;
                 break;
             case SDLK_RIGHT:
-                velocityX = moveSpeed;
+                keyRight = true;
                 break;
             }
         }
@@ -62,12 +62,16 @@ namespace Game
             switch (e.key.keysym.sym)
             {
             case SDLK_UP:
+                keyUp = false;
+                break;
             case SDLK_DOWN:
-                velocityY = 0;
+                keyDown = false;
                 break;
             case SDLK_LEFT:
+                keyLeft = false;
+                break;
             case SDLK_RIGHT:
-                velocityX = 0;
+                keyRight = false;
                 break;
             }
         }
@@ -75,6 +79,25 @@ namespace Game
 
     void Player::update(float deltaTime)
     {
+        velocityY = 0;
+        if (keyUp)
+            velocityY -= moveSpeed;
+        if (keyDown)
+            velocityY += moveSpeed;
+
+        velocityX = 0;
+        if (keyLeft)
+            velocityX -= moveSpeed;
+        if (keyRight)
+            velocityX += moveSpeed;
+
+        // Normalize diagonal movement (prevent moving faster diagonally)
+        if (velocityX != 0 && velocityY != 0)
+        {
+            velocityX *= 0.7071f;
+            velocityY *= 0.7071f;
+        }
+
         positionX += velocityX * deltaTime;
         positionY += velocityY * deltaTime;
 
