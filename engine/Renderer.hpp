@@ -15,7 +15,7 @@ namespace Engine
         SDL_Renderer *getRenderer();
         TTF_Font *getFont();
 
-        void render(int x, int y, int h, int w, SDL_Texture *texture);
+        void render(int x, int y, int w, int h, SDL_Texture *texture);
 
     private:
         SDL_Renderer *renderer;

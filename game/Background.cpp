@@ -21,7 +21,7 @@ namespace Game
             {
                 SDL_Rect destRect = {i, j, texture->getWidth(), texture->getHeight()};
 
-                renderer->render(i, j, texture->getHeight(), texture->getWidth(), texture->getTexture());
+                renderer->render(i, j, texture->getWidth(), texture->getHeight(), texture->getTexture());
             }
         }
     }

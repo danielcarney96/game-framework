@@ -26,6 +26,12 @@ namespace Game
             return false;
         }
 
+        if (TTF_Init() < 0)
+        {
+            printf("Failed at TTF_Init: %s\n", TTF_GetError());
+            return false;
+        }
+
         window = SDL_CreateWindow(
             title,
             SDL_WINDOWPOS_UNDEFINED,
@@ -46,18 +52,19 @@ namespace Game
             return false;
         }
 
-        screenSurface = SDL_GetWindowSurface(window);
-        if (screenSurface == NULL)
+        player = new Player(SDL_Rect{0, 0}, 100);
+        if (!player->load(renderer))
         {
-            printf("Failed to get window surface: %s\n", SDL_GetError());
+            printf("Failed to load player texture\n");
             return false;
         }
 
-        player = new Player(SDL_Rect{0, 0}, 100);
-        player->load(renderer);
-
         background = new Background();
-        background->load(renderer);
+        if (!background->load(renderer))
+        {
+            printf("Failed to load background texture\n");
+            return false;
+        }
 
         isRunning = true;
         return true;
@@ -85,13 +92,16 @@ namespace Game
 
     void Game::render()
     {
-        SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0, 0, 0));
-
         SDL_SetRenderDrawColor(renderer->getRenderer(), 0xFF, 0xFF, 0xFF, 0xFF);
         SDL_RenderClear(renderer->getRenderer());
 
-        background->render(renderer, screenSurface->w, screenSurface->h);
-        renderer->render(player->getX(), player->getY(), player->getTexture()->getHeight(), player->getTexture()->getWidth(), player->getTexture()->getTexture());
+        background->render(renderer, 600, 400);
+        renderer->render(
+            player->getX(),
+            player->getY(),
+            player->getTexture()->getWidth(),
+            player->getTexture()->getHeight(),
+            player->getTexture()->getTexture());
 
         SDL_RenderPresent(renderer->getRenderer());
     }
@@ -103,12 +113,6 @@ namespace Game
 
     void Game::clean()
     {
-        if (screenSurface)
-        {
-            SDL_FreeSurface(screenSurface);
-            screenSurface = nullptr;
-        }
-
         if (window)
         {
             SDL_DestroyWindowSurface(window);

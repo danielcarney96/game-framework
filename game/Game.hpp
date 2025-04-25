@@ -24,7 +24,6 @@ namespace Game
 
     private:
         SDL_Window *window;
-        SDL_Surface *screenSurface;
         Engine::Renderer *renderer;
 
         Player *player;

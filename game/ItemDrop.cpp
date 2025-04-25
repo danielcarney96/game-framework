@@ -16,6 +16,7 @@ namespace Game
         if (texture)
         {
             delete texture;
+            texture = nullptr;
         }
     }
 

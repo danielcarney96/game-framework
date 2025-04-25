@@ -5,9 +5,9 @@ namespace Engine
     Renderer::Renderer(SDL_Window *window, Uint32 flags)
     {
         renderer = SDL_CreateRenderer(window, -1, flags);
-
         if (renderer == NULL)
         {
+            printf("Failed creating renderer: %s\n", SDL_GetError());
             return;
         }
 
@@ -16,6 +16,7 @@ namespace Engine
         if (defaultFont == NULL)
         {
             SDL_DestroyRenderer(renderer);
+            printf("Failed loading default font: %s\n", TTF_GetError());
             return;
         }
 
@@ -25,10 +26,10 @@ namespace Engine
     Renderer::~Renderer()
     {
         SDL_DestroyRenderer(renderer);
-        renderer = NULL;
+        renderer = nullptr;
 
         TTF_CloseFont(defaultFont);
-        defaultFont = NULL;
+        defaultFont = nullptr;
     }
 
     SDL_Renderer *Renderer::getRenderer()
@@ -41,11 +42,11 @@ namespace Engine
         return defaultFont;
     }
 
-    void Renderer::render(int x, int y, int h, int w, SDL_Texture *texture)
+    void Renderer::render(int x, int y, int w, int h, SDL_Texture *texture)
     {
         SDL_Rect renderQuad = {x, y, w, h};
 
         // Render to screen
-        SDL_RenderCopyEx(renderer, texture, {}, &renderQuad, 0.0, NULL, SDL_FLIP_NONE);
+        SDL_RenderCopyEx(renderer, texture, NULL, &renderQuad, 0.0, NULL, SDL_FLIP_NONE);
     }
 }

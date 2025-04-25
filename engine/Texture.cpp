@@ -58,6 +58,6 @@ namespace Engine
     Texture::~Texture()
     {
         SDL_DestroyTexture(texture);
-        texture = NULL;
+        texture = nullptr;
     }
 }
