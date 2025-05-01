@@ -6,6 +6,7 @@
 #include "Background.hpp"
 #include "ItemDrop.hpp"
 #include "../engine/Renderer.hpp"
+#include "../engine/Config.hpp"
 
 namespace Game
 {
@@ -15,7 +16,7 @@ namespace Game
         Game();
         ~Game();
 
-        bool init(const char *title, int width, int height);
+        bool init(const char *title);
         void clean();
 
         void handleEvents();
@@ -26,6 +27,7 @@ namespace Game
     private:
         SDL_Window *window;
         Engine::Renderer *renderer;
+        Engine::Config *config;
 
         Player *player;
         Background *background;

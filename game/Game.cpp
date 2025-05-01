@@ -14,7 +14,7 @@ namespace Game
         clean();
     }
 
-    bool Game::init(const char *title, int width, int height)
+    bool Game::init(const char *title)
     {
         if (SDL_Init(SDL_INIT_EVERYTHING) < 0)
         {
@@ -34,13 +34,23 @@ namespace Game
             return false;
         }
 
+        config = new Engine::Config();
+        if (config == NULL)
+        {
+            printf("Failed to setup config\n");
+            return false;
+        }
+
+        const Uint32 flags = config->get("fullscreen") == "true" ? SDL_WINDOW_FULLSCREEN : 0;
+
         window = SDL_CreateWindow(
             title,
             SDL_WINDOWPOS_UNDEFINED,
             SDL_WINDOWPOS_UNDEFINED,
-            width,
-            height,
-            SDL_WINDOW_SHOWN);
+            atoi(config->get("window_width")),
+            atoi(config->get("window_height")),
+            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | flags);
+
         if (window == NULL)
         {
             printf("Failed to setup window: %s\n", SDL_GetError());
@@ -90,6 +100,38 @@ namespace Game
                 return;
             }
 
+            if (event.type == SDL_WINDOWEVENT)
+            {
+                if (event.window.event == SDL_WINDOWEVENT_RESIZED)
+                {
+                    config->set("window_width", std::to_string(event.window.data1).c_str());
+                    config->set("window_height", std::to_string(event.window.data2).c_str());
+                }
+            }
+
+            if (event.type == SDL_KEYDOWN)
+            {
+                if (event.key.keysym.sym == SDLK_f)
+                {
+                    Uint32 flags = SDL_GetWindowFlags(window);
+                    if (flags & SDL_WINDOW_FULLSCREEN)
+                    {
+                        SDL_SetWindowFullscreen(window, 0);
+                        config->set("fullscreen", "false");
+                    }
+                    else
+                    {
+                        SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+                        config->set("fullscreen", "true");
+
+                        int w, h;
+                        SDL_GetWindowSize(window, &w, &h);
+                        config->set("window_width", std::to_string(w).c_str());
+                        config->set("window_height", std::to_string(h).c_str());
+                    }
+                }
+            }
+
             player->handleEvent(event);
         }
     }
@@ -104,7 +146,11 @@ namespace Game
         SDL_SetRenderDrawColor(renderer->getRenderer(), 0xFF, 0xFF, 0xFF, 0xFF);
         SDL_RenderClear(renderer->getRenderer());
 
-        background->render(renderer, 600, 400);
+        background->render(
+            renderer,
+            atoi(config->get("window_width")),
+            atoi(config->get("window_height")));
+
         renderer->render(
             itemDrop->getX(),
             itemDrop->getY(),

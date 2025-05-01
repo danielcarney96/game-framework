@@ -6,7 +6,7 @@ int main(int argc, char *args[])
 {
     Game::Game *game = new Game::Game();
 
-    if (!game->init("Hello", 600, 400))
+    if (!game->init("Hello"))
     {
         game->clean();
         exit(1);
