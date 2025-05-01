@@ -22,7 +22,7 @@ namespace Game
 
     bool ItemDrop::load(Engine::Renderer *renderer)
     {
-        texture = new Engine::Texture("assets/Terran.png", renderer);
+        texture = new Engine::Texture("assets/Starfield3.png", renderer);
         if (texture == NULL)
         {
             return false;

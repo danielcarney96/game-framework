@@ -4,6 +4,7 @@
 #include <SDL.h>
 #include "Player.hpp"
 #include "Background.hpp"
+#include "ItemDrop.hpp"
 #include "../engine/Renderer.hpp"
 
 namespace Game
@@ -28,6 +29,7 @@ namespace Game
 
         Player *player;
         Background *background;
+        ItemDrop *itemDrop;
 
         bool isRunning;
     };

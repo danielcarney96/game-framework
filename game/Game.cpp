@@ -3,6 +3,8 @@
 
 namespace Game
 {
+    int count = 0;
+
     Game::Game() : isRunning(false)
     {
     }
@@ -66,6 +68,13 @@ namespace Game
             return false;
         }
 
+        itemDrop = new ItemDrop({50, 50});
+        if (!itemDrop->load(renderer))
+        {
+            printf("Failed to load item drop texture\n");
+            return false;
+        }
+
         isRunning = true;
         return true;
     }
@@ -96,6 +105,13 @@ namespace Game
         SDL_RenderClear(renderer->getRenderer());
 
         background->render(renderer, 600, 400);
+        renderer->render(
+            itemDrop->getX(),
+            itemDrop->getY(),
+            itemDrop->getTexture()->getWidth(),
+            itemDrop->getTexture()->getHeight(),
+            itemDrop->getTexture()->getTexture());
+
         renderer->render(
             player->getX(),
             player->getY(),
