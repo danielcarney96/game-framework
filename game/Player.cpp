@@ -105,6 +105,21 @@ namespace Game
         texturePosition.y = static_cast<int>(positionY);
     }
 
+    Uint64 Player::getScore() const
+    {
+        return score;
+    }
+
+    void Player::addScore(Uint64 score)
+    {
+        this->score += score;
+    }
+
+    void Player::removeScore(Uint64 score)
+    {
+        this->score -= score;
+    }
+
     double Player::getX()
     {
         return positionX;

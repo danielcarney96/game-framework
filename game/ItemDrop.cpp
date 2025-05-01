@@ -20,9 +20,9 @@ namespace Game
         }
     }
 
-    bool ItemDrop::load(Engine::Renderer *renderer)
+    bool ItemDrop::load(Engine::Renderer *renderer, std::string path)
     {
-        texture = new Engine::Texture("assets/Starfield3.png", renderer);
+        texture = new Engine::Texture(path, renderer);
         if (texture == NULL)
         {
             return false;

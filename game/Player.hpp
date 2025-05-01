@@ -16,11 +16,17 @@ namespace Game
 
         void update(float deltaTime) override;
 
+        Uint64 getScore() const;
+        void addScore(Uint64 score);
+        void removeScore(Uint64 score);
+
         double getX();
         double getY();
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
+
+        Uint64 score = 0;
 
         bool keyUp = false;
         bool keyDown = false;

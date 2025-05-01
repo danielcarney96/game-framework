@@ -6,7 +6,6 @@ namespace Engine
     {
         config["window_width"] = "800";
         config["window_height"] = "600";
-        config["fullscreen"] = "false";
     }
 
     Config::~Config()

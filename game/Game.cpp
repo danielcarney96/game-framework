@@ -3,8 +3,6 @@
 
 namespace Game
 {
-    int count = 0;
-
     Game::Game() : isRunning(false)
     {
     }
@@ -41,15 +39,13 @@ namespace Game
             return false;
         }
 
-        const Uint32 flags = config->get("fullscreen") == "true" ? SDL_WINDOW_FULLSCREEN : 0;
-
         window = SDL_CreateWindow(
             title,
             SDL_WINDOWPOS_UNDEFINED,
             SDL_WINDOWPOS_UNDEFINED,
             atoi(config->get("window_width")),
             atoi(config->get("window_height")),
-            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | flags);
+            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
 
         if (window == NULL)
         {
@@ -79,7 +75,7 @@ namespace Game
         }
 
         itemDrop = new ItemDrop({50, 50});
-        if (!itemDrop->load(renderer))
+        if (!itemDrop->load(renderer, "assets/Starfield3.png"))
         {
             printf("Failed to load item drop texture\n");
             return false;
@@ -117,12 +113,10 @@ namespace Game
                     if (flags & SDL_WINDOW_FULLSCREEN)
                     {
                         SDL_SetWindowFullscreen(window, 0);
-                        config->set("fullscreen", "false");
                     }
                     else
                     {
                         SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
-                        config->set("fullscreen", "true");
 
                         int w, h;
                         SDL_GetWindowSize(window, &w, &h);
@@ -139,6 +133,21 @@ namespace Game
     void Game::update(float deltaTime)
     {
         player->update(deltaTime);
+
+        if (itemDrop == nullptr)
+        {
+            return;
+        }
+
+        if (player->getX() < itemDrop->getX() + itemDrop->getTexture()->getWidth() &&
+            player->getX() + player->getTexture()->getWidth() > itemDrop->getX() &&
+            player->getY() < itemDrop->getY() + itemDrop->getTexture()->getHeight() &&
+            player->getY() + player->getTexture()->getHeight() > itemDrop->getY())
+        {
+            player->addScore(1);
+            delete itemDrop;
+            itemDrop = nullptr;
+        }
     }
 
     void Game::render()
@@ -151,12 +160,15 @@ namespace Game
             atoi(config->get("window_width")),
             atoi(config->get("window_height")));
 
-        renderer->render(
-            itemDrop->getX(),
-            itemDrop->getY(),
-            itemDrop->getTexture()->getWidth(),
-            itemDrop->getTexture()->getHeight(),
-            itemDrop->getTexture()->getTexture());
+        if (itemDrop != nullptr)
+        {
+            renderer->render(
+                itemDrop->getX(),
+                itemDrop->getY(),
+                itemDrop->getTexture()->getWidth(),
+                itemDrop->getTexture()->getHeight(),
+                itemDrop->getTexture()->getTexture());
+        }
 
         renderer->render(
             player->getX(),
@@ -164,6 +176,18 @@ namespace Game
             player->getTexture()->getWidth(),
             player->getTexture()->getHeight(),
             player->getTexture()->getTexture());
+
+        Engine::Texture *scoreTexture = new Engine::Texture(
+            std::to_string(player->getScore()),
+            renderer,
+            {255, 255, 255, 255});
+
+        renderer->render(
+            atoi(config->get("window_width")) - scoreTexture->getWidth() - 10,
+            10,
+            scoreTexture->getWidth(),
+            scoreTexture->getHeight(),
+            scoreTexture->getTexture());
 
         SDL_RenderPresent(renderer->getRenderer());
     }
