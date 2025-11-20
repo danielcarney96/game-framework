@@ -105,6 +105,40 @@ namespace Game
         texturePosition.y = static_cast<int>(positionY);
     }
 
+    void Player::wrapPosition(int mapWidth, int mapHeight)
+    {
+        if (!texture)
+        {
+            return;
+        }
+
+        const int playerWidth = texture->getWidth();
+        const int playerHeight = texture->getHeight();
+
+        // Wrap horizontally
+        if (positionX + playerWidth < 0)
+        {
+            positionX = static_cast<double>(mapWidth);
+        }
+        else if (positionX > mapWidth)
+        {
+            positionX = static_cast<double>(-playerWidth);
+        }
+
+        // Wrap vertically
+        if (positionY + playerHeight < 0)
+        {
+            positionY = static_cast<double>(mapHeight);
+        }
+        else if (positionY > mapHeight)
+        {
+            positionY = static_cast<double>(-playerHeight);
+        }
+
+        texturePosition.x = static_cast<int>(positionX);
+        texturePosition.y = static_cast<int>(positionY);
+    }
+
     Uint64 Player::getScore() const
     {
         return score;

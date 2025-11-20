@@ -15,6 +15,7 @@ namespace Game
         void handleEvent(SDL_Event &e);
 
         void update(float deltaTime) override;
+        void wrapPosition(int mapWidth, int mapHeight);
 
         Uint64 getScore() const;
         void addScore(Uint64 score);

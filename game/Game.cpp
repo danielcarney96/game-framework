@@ -144,6 +144,8 @@ namespace Game
         const int mapWidth = atoi(config->get("window_width"));
         const int mapHeight = atoi(config->get("window_height"));
 
+        player->wrapPosition(mapWidth, mapHeight);
+
         for (auto &drop : itemDrops)
         {
             drop->update(deltaTime);
