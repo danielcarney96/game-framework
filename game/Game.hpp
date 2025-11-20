@@ -1,10 +1,12 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 #include <SDL.h>
 #include "Player.hpp"
 #include "Background.hpp"
 #include "ItemDrop.hpp"
+#include "MapGenerator.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
 
@@ -31,7 +33,8 @@ namespace Game
 
         Player *player;
         Background *background;
-        ItemDrop *itemDrop;
+        std::unique_ptr<MapGenerator> mapGenerator;
+        std::vector<std::unique_ptr<ItemDrop>> itemDrops;
 
         bool isRunning;
     };

@@ -42,6 +42,26 @@ namespace Game
     {
     }
 
+    void ItemDrop::setPosition(double x, double y)
+    {
+        positionX = x;
+        positionY = y;
+        texturePosition.x = static_cast<int>(positionX);
+        texturePosition.y = static_cast<int>(positionY);
+    }
+
+    SDL_Rect ItemDrop::getBounds() const
+    {
+        int width = texture ? texture->getWidth() : 0;
+        int height = texture ? texture->getHeight() : 0;
+
+        return SDL_Rect{
+            static_cast<int>(positionX),
+            static_cast<int>(positionY),
+            width,
+            height};
+    }
+
     double ItemDrop::getX()
     {
         return positionX;

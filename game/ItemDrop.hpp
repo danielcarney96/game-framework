@@ -18,6 +18,9 @@ namespace Game
 
         void update(float deltaTime) override;
 
+        void setPosition(double x, double y);
+        SDL_Rect getBounds() const;
+
         double getX();
         double getY();
 

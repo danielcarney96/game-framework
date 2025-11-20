@@ -3,7 +3,13 @@
 
 namespace Game
 {
-    Game::Game() : isRunning(false)
+    Game::Game()
+        : window(nullptr),
+          renderer(nullptr),
+          config(nullptr),
+          player(nullptr),
+          background(nullptr),
+          isRunning(false)
     {
     }
 
@@ -74,12 +80,11 @@ namespace Game
             return false;
         }
 
-        itemDrop = new ItemDrop({50, 50});
-        if (!itemDrop->load(renderer, "assets/Starfield3.png"))
-        {
-            printf("Failed to load item drop texture\n");
-            return false;
-        }
+        mapGenerator = std::make_unique<MapGenerator>();
+        itemDrops = mapGenerator->generate(
+            renderer,
+            atoi(config->get("window_width")),
+            atoi(config->get("window_height")));
 
         isRunning = true;
         return true;
@@ -134,19 +139,33 @@ namespace Game
     {
         player->update(deltaTime);
 
-        if (itemDrop == nullptr)
+        if (mapGenerator && itemDrops.empty())
         {
-            return;
+            itemDrops = mapGenerator->generate(
+                renderer,
+                atoi(config->get("window_width")),
+                atoi(config->get("window_height")));
         }
 
-        if (player->getX() < itemDrop->getX() + itemDrop->getTexture()->getWidth() &&
-            player->getX() + player->getTexture()->getWidth() > itemDrop->getX() &&
-            player->getY() < itemDrop->getY() + itemDrop->getTexture()->getHeight() &&
-            player->getY() + player->getTexture()->getHeight() > itemDrop->getY())
+        SDL_Rect playerBounds = {
+            static_cast<int>(player->getX()),
+            static_cast<int>(player->getY()),
+            player->getTexture()->getWidth(),
+            player->getTexture()->getHeight()};
+
+        for (auto it = itemDrops.begin(); it != itemDrops.end();)
         {
-            player->addScore(1);
-            delete itemDrop;
-            itemDrop = nullptr;
+            SDL_Rect dropBounds = (*it)->getBounds();
+
+            if (SDL_HasIntersection(&playerBounds, &dropBounds))
+            {
+                player->addScore(1);
+                it = itemDrops.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
         }
     }
 
@@ -160,14 +179,14 @@ namespace Game
             atoi(config->get("window_width")),
             atoi(config->get("window_height")));
 
-        if (itemDrop != nullptr)
+        for (const auto &drop : itemDrops)
         {
             renderer->render(
-                itemDrop->getX(),
-                itemDrop->getY(),
-                itemDrop->getTexture()->getWidth(),
-                itemDrop->getTexture()->getHeight(),
-                itemDrop->getTexture()->getTexture());
+                drop->getX(),
+                drop->getY(),
+                drop->getTexture()->getWidth(),
+                drop->getTexture()->getHeight(),
+                drop->getTexture()->getTexture());
         }
 
         renderer->render(
@@ -189,6 +208,9 @@ namespace Game
             scoreTexture->getHeight(),
             scoreTexture->getTexture());
 
+        delete scoreTexture;
+        scoreTexture = nullptr;
+
         SDL_RenderPresent(renderer->getRenderer());
     }
 
@@ -201,9 +223,25 @@ namespace Game
     {
         if (window)
         {
-            SDL_DestroyWindowSurface(window);
+            SDL_DestroyWindow(window);
             window = nullptr;
         }
+
+        itemDrops.clear();
+
+        if (player)
+        {
+            delete player;
+            player = nullptr;
+        }
+
+        if (background)
+        {
+            delete background;
+            background = nullptr;
+        }
+
+        mapGenerator.reset();
 
         if (renderer)
         {
@@ -211,6 +249,13 @@ namespace Game
             renderer = nullptr;
         }
 
+        if (config)
+        {
+            delete config;
+            config = nullptr;
+        }
+
+        TTF_Quit();
         IMG_Quit();
         SDL_Quit();
     }
