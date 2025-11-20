@@ -6,6 +6,7 @@
 #include "Player.hpp"
 #include "Background.hpp"
 #include "ItemDrop.hpp"
+#include "BreakableBody.hpp"
 #include "MapGenerator.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
@@ -35,6 +36,7 @@ namespace Game
         Background *background;
         std::unique_ptr<MapGenerator> mapGenerator;
         std::vector<std::unique_ptr<ItemDrop>> itemDrops;
+        std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
 
         bool isRunning;
     };

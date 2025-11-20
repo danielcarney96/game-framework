@@ -5,7 +5,7 @@ namespace Game
 {
     MapGenerator::MapGenerator() : rng(std::random_device{}())
     {
-        assetPool = {
+        itemAssetPool = {
             "assets/Comet.png",
             "assets/Comet2.png",
             "assets/Asteroid.png",
@@ -14,11 +14,22 @@ namespace Game
             "assets/Asteroid4.png",
             "assets/Plasma.png",
             "assets/Plasma2.png"};
+
+        breakableAssetPool = {
+            "assets/GasGiant.png",
+            "assets/GasGiant2.png",
+            "assets/GasGiant3.png",
+            "assets/GasGiant4.png",
+            "assets/BlackHole.png",
+            "assets/BlackHole2.png",
+            "assets/BlackHole3t.png",
+            "assets/BlackHole4.png"};
     }
 
     bool MapGenerator::overlapsExisting(
         const SDL_Rect &candidate,
-        const std::vector<std::unique_ptr<ItemDrop>> &existing) const
+        const std::vector<std::unique_ptr<ItemDrop>> &existing,
+        const std::vector<std::unique_ptr<BreakableBody>> &breakables) const
     {
         for (const auto &drop : existing)
         {
@@ -29,30 +40,86 @@ namespace Game
             }
         }
 
+        for (const auto &body : breakables)
+        {
+            SDL_Rect other = body->getBounds();
+            if (SDL_HasIntersection(&candidate, &other))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
-    std::vector<std::unique_ptr<ItemDrop>> MapGenerator::generate(
+    MapGenerationResult MapGenerator::generate(
         Engine::Renderer *renderer,
         int mapWidth,
         int mapHeight)
     {
-        std::vector<std::unique_ptr<ItemDrop>> drops;
+        MapGenerationResult result;
 
-        if (renderer == nullptr || mapWidth <= 0 || mapHeight <= 0 || assetPool.empty())
+        if (renderer == nullptr || mapWidth <= 0 || mapHeight <= 0 || itemAssetPool.empty())
         {
-            return drops;
+            return result;
         }
 
         std::uniform_int_distribution<int> countDist(8, 14);
-        std::uniform_int_distribution<size_t> textureIndexDist(0, assetPool.size() - 1);
+        std::uniform_int_distribution<size_t> textureIndexDist(0, itemAssetPool.size() - 1);
 
         const int targetCount = countDist(rng);
+
+        std::uniform_int_distribution<int> breakableCountDist(2, 3);
+        std::uniform_int_distribution<size_t> breakableIndexDist(0, breakableAssetPool.size() - 1);
+        std::uniform_real_distribution<double> breakableScaleDist(1.6, 2.4);
+
+        const int breakableTarget = breakableCountDist(rng);
+
+        for (int i = 0; i < breakableTarget; ++i)
+        {
+            auto body = std::make_unique<BreakableBody>(SDL_Rect{0, 0, 0, 0});
+            const std::string &bodyAsset = breakableAssetPool[breakableIndexDist(rng)];
+
+            if (!body->load(renderer, bodyAsset))
+            {
+                continue;
+            }
+
+            body->setScale(breakableScaleDist(rng));
+
+            const int maxX = std::max(0, mapWidth - body->getScaledWidth());
+            const int maxY = std::max(0, mapHeight - body->getScaledHeight());
+            std::uniform_int_distribution<int> xDist(0, maxX);
+            std::uniform_int_distribution<int> yDist(0, maxY);
+            SDL_Rect candidate = {0, 0, body->getScaledWidth(), body->getScaledHeight()};
+            bool placed = false;
+
+            for (int attempt = 0; attempt < 25; ++attempt)
+            {
+                candidate.x = xDist(rng);
+                candidate.y = yDist(rng);
+
+                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies))
+                {
+                    placed = true;
+                    break;
+                }
+            }
+
+            if (!placed)
+            {
+                candidate.x = xDist(rng);
+                candidate.y = yDist(rng);
+            }
+
+            body->setPosition(candidate.x, candidate.y);
+            result.breakableBodies.push_back(std::move(body));
+        }
 
         for (int i = 0; i < targetCount; ++i)
         {
             auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
-            const std::string &assetPath = assetPool[textureIndexDist(rng)];
+            const std::string &assetPath = itemAssetPool[textureIndexDist(rng)];
 
             if (!drop->load(renderer, assetPath))
             {
@@ -73,7 +140,7 @@ namespace Game
                 candidate.x = xDist(rng);
                 candidate.y = yDist(rng);
 
-                if (!overlapsExisting(candidate, drops))
+                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies))
                 {
                     placed = true;
                     break;
@@ -87,9 +154,10 @@ namespace Game
             }
 
             drop->setPosition(candidate.x, candidate.y);
-            drops.push_back(std::move(drop));
+            drop->setBounds(mapWidth, mapHeight);
+            result.itemDrops.push_back(std::move(drop));
         }
 
-        return drops;
+        return result;
     }
 }

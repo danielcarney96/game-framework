@@ -81,10 +81,12 @@ namespace Game
         }
 
         mapGenerator = std::make_unique<MapGenerator>();
-        itemDrops = mapGenerator->generate(
+        MapGenerationResult generation = mapGenerator->generate(
             renderer,
             atoi(config->get("window_width")),
             atoi(config->get("window_height")));
+        itemDrops = std::move(generation.itemDrops);
+        breakableBodies = std::move(generation.breakableBodies);
 
         isRunning = true;
         return true;
@@ -139,12 +141,22 @@ namespace Game
     {
         player->update(deltaTime);
 
-        if (mapGenerator && itemDrops.empty())
+        const int mapWidth = atoi(config->get("window_width"));
+        const int mapHeight = atoi(config->get("window_height"));
+
+        for (auto &drop : itemDrops)
         {
-            itemDrops = mapGenerator->generate(
+            drop->update(deltaTime);
+        }
+
+        if (mapGenerator && itemDrops.empty() && breakableBodies.empty())
+        {
+            MapGenerationResult generation = mapGenerator->generate(
                 renderer,
-                atoi(config->get("window_width")),
-                atoi(config->get("window_height")));
+                mapWidth,
+                mapHeight);
+            itemDrops = std::move(generation.itemDrops);
+            breakableBodies = std::move(generation.breakableBodies);
         }
 
         SDL_Rect playerBounds = {
@@ -152,6 +164,26 @@ namespace Game
             static_cast<int>(player->getY()),
             player->getTexture()->getWidth(),
             player->getTexture()->getHeight()};
+
+        for (auto it = breakableBodies.begin(); it != breakableBodies.end();)
+        {
+            SDL_Rect bodyBounds = (*it)->getBounds();
+
+            if (SDL_HasIntersection(&playerBounds, &bodyBounds))
+            {
+                std::vector<std::unique_ptr<ItemDrop>> fragments;
+                (*it)->destroy(renderer, mapWidth, mapHeight, fragments);
+                itemDrops.insert(itemDrops.end(),
+                                 std::make_move_iterator(fragments.begin()),
+                                 std::make_move_iterator(fragments.end()));
+
+                it = breakableBodies.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
 
         for (auto it = itemDrops.begin(); it != itemDrops.end();)
         {
@@ -178,6 +210,11 @@ namespace Game
             renderer,
             atoi(config->get("window_width")),
             atoi(config->get("window_height")));
+
+        for (const auto &body : breakableBodies)
+        {
+            body->render(renderer);
+        }
 
         for (const auto &drop : itemDrops)
         {
@@ -228,6 +265,7 @@ namespace Game
         }
 
         itemDrops.clear();
+        breakableBodies.clear();
 
         if (player)
         {

@@ -6,26 +6,35 @@
 #include <vector>
 #include <SDL.h>
 #include "ItemDrop.hpp"
+#include "BreakableBody.hpp"
 #include "../engine/Renderer.hpp"
 
 namespace Game
 {
+    struct MapGenerationResult
+    {
+        std::vector<std::unique_ptr<ItemDrop>> itemDrops;
+        std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
+    };
+
     class MapGenerator
     {
     public:
         MapGenerator();
 
-        std::vector<std::unique_ptr<ItemDrop>> generate(
+        MapGenerationResult generate(
             Engine::Renderer *renderer,
             int mapWidth,
             int mapHeight);
 
     private:
         std::mt19937 rng;
-        std::vector<std::string> assetPool;
+        std::vector<std::string> itemAssetPool;
+        std::vector<std::string> breakableAssetPool;
 
         bool overlapsExisting(
             const SDL_Rect &candidate,
-            const std::vector<std::unique_ptr<ItemDrop>> &existing) const;
+            const std::vector<std::unique_ptr<ItemDrop>> &existing,
+            const std::vector<std::unique_ptr<BreakableBody>> &breakables) const;
     };
 }

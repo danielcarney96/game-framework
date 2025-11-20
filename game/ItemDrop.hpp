@@ -19,6 +19,8 @@ namespace Game
         void update(float deltaTime) override;
 
         void setPosition(double x, double y);
+        void setVelocity(double x, double y);
+        void setBounds(int width, int height);
         SDL_Rect getBounds() const;
 
         double getX();
@@ -26,5 +28,9 @@ namespace Game
 
     private:
         double positionX, positionY;
+        double velocityX = 0.0;
+        double velocityY = 0.0;
+        int mapWidth = 0;
+        int mapHeight = 0;
     };
 }

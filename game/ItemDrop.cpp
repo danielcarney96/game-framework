@@ -1,4 +1,5 @@
 #include <iostream>
+#include <algorithm>
 #include "ItemDrop.hpp"
 #include "../engine/Texture.hpp"
 
@@ -40,6 +41,29 @@ namespace Game
 
     void ItemDrop::update(float deltaTime)
     {
+        if (velocityX == 0.0f && velocityY == 0.0f)
+        {
+            return;
+        }
+
+        positionX += velocityX * deltaTime;
+        positionY += velocityY * deltaTime;
+
+        // Simple friction to slow the fragments over time
+        velocityX *= 0.90f;
+        velocityY *= 0.90f;
+
+        if (mapWidth > 0 && mapHeight > 0 && texture)
+        {
+            const int maxX = std::max(0, mapWidth - texture->getWidth());
+            const int maxY = std::max(0, mapHeight - texture->getHeight());
+
+            positionX = std::clamp(positionX, 0.0, static_cast<double>(maxX));
+            positionY = std::clamp(positionY, 0.0, static_cast<double>(maxY));
+        }
+
+        texturePosition.x = static_cast<int>(positionX);
+        texturePosition.y = static_cast<int>(positionY);
     }
 
     void ItemDrop::setPosition(double x, double y)
@@ -48,6 +72,18 @@ namespace Game
         positionY = y;
         texturePosition.x = static_cast<int>(positionX);
         texturePosition.y = static_cast<int>(positionY);
+    }
+
+    void ItemDrop::setVelocity(double x, double y)
+    {
+        velocityX = x;
+        velocityY = y;
+    }
+
+    void ItemDrop::setBounds(int width, int height)
+    {
+        mapWidth = width;
+        mapHeight = height;
     }
 
     SDL_Rect ItemDrop::getBounds() const
