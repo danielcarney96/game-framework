@@ -57,6 +57,18 @@ namespace Game
             positionY = std::clamp(positionY, 0.0, static_cast<double>(maxY));
         }
 
+        if (spawning && spawnDuration > 0.0f)
+        {
+            spawnTimer += static_cast<float>(deltaTime);
+            float t = std::min(spawnTimer / spawnDuration, 1.0f);
+            scale = spawnStartScale + (1.0f - spawnStartScale) * t;
+            if (t >= 1.0f)
+            {
+                spawning = false;
+                scale = 1.0f;
+            }
+        }
+
         texturePosition.x = static_cast<int>(positionX);
         texturePosition.y = static_cast<int>(positionY);
     }
@@ -84,6 +96,20 @@ namespace Game
     float ItemDrop::getAlpha() const
     {
         return alpha;
+    }
+
+    float ItemDrop::getScale() const
+    {
+        return scale;
+    }
+
+    void ItemDrop::triggerSpawnPop(float durationSeconds, float startScale)
+    {
+        spawnDuration = durationSeconds;
+        spawnStartScale = startScale;
+        spawnTimer = 0.0f;
+        spawning = durationSeconds > 0.0f && startScale > 1.0f;
+        scale = spawning ? startScale : 1.0f;
     }
 
     SDL_Rect ItemDrop::getBounds() const

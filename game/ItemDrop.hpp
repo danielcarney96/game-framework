@@ -23,6 +23,8 @@ namespace Game
         void setBounds(int width, int height);
         SDL_Rect getBounds() const;
         float getAlpha() const;
+        float getScale() const;
+        void triggerSpawnPop(float durationSeconds = 0.25f, float startScale = 1.3f);
 
         double getX();
         double getY();
@@ -34,5 +36,10 @@ namespace Game
         int mapWidth = 0;
         int mapHeight = 0;
         float alpha = 1.0f;
+        float scale = 1.0f;
+        float spawnDuration = 0.0f;
+        float spawnTimer = 0.0f;
+        float spawnStartScale = 1.0f;
+        bool spawning = false;
     };
 }

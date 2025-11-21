@@ -138,6 +138,7 @@ namespace Game
             const float angle = angleDist(localRng);
             const float speed = speedDist(localRng);
             drop->setVelocity(std::cos(angle) * speed, std::sin(angle) * speed);
+            drop->triggerSpawnPop(0.25f, 1.3f);
 
             spawnedDrops.push_back(std::move(drop));
         }
