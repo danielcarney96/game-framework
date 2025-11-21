@@ -218,7 +218,7 @@ namespace Game
                 const int baseDamage = 2 + ((currentWave - 1) / 3);
                 const int damage = player->canTakeDamage() ? std::min(baseDamage, std::max(1, player->getHealth() - 1)) : 0;
                 const int fragments = damage;
-                const float scatterSpeed = 170.0f;
+                const float scatterSpeed = 400.0f;
                 for (int i = 0; i < fragments; ++i)
                 {
                     auto healDrop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
