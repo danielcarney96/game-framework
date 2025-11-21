@@ -103,20 +103,14 @@ namespace Game
         }
 
         static const std::vector<std::string> fragmentAssetPool = {
-            "assets/Comet.png",
-            "assets/Comet2.png",
-            "assets/Asteroid.png",
-            "assets/Asteroid3.png",
-            "assets/Asteroid4.png",
-            "assets/Plasma.png",
-            "assets/Plasma2.png"};
+            "assets/Galaxy.png"};
 
         std::mt19937 localRng(std::random_device{}());
         std::uniform_int_distribution<int> fragmentCountDist(5, 10);
         std::uniform_int_distribution<size_t> fragmentAssetDist(0, fragmentAssetPool.size() - 1);
         std::uniform_real_distribution<float> offsetDist(-static_cast<float>(getScaledWidth()) * 0.5f, static_cast<float>(getScaledWidth()) * 0.5f);
         std::uniform_real_distribution<float> angleDist(0.0f, static_cast<float>(std::numbers::pi_v<float> * 2.0f));
-        std::uniform_real_distribution<float> speedDist(140.0f, 240.0f);
+        std::uniform_real_distribution<float> speedDist(200.0f, 320.0f);
 
         const int fragmentCount = fragmentCountDist(localRng);
         const float centerX = static_cast<float>(positionX + getScaledWidth() * 0.5f);
@@ -144,6 +138,7 @@ namespace Game
             const float angle = angleDist(localRng);
             const float speed = speedDist(localRng);
             drop->setVelocity(std::cos(angle) * speed, std::sin(angle) * speed);
+
             spawnedDrops.push_back(std::move(drop));
         }
     }

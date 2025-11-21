@@ -41,11 +41,6 @@ namespace Game
 
     void ItemDrop::update(float deltaTime)
     {
-        if (velocityX == 0.0f && velocityY == 0.0f)
-        {
-            return;
-        }
-
         positionX += velocityX * deltaTime;
         positionY += velocityY * deltaTime;
 
@@ -84,6 +79,11 @@ namespace Game
     {
         mapWidth = width;
         mapHeight = height;
+    }
+
+    float ItemDrop::getAlpha() const
+    {
+        return alpha;
     }
 
     SDL_Rect ItemDrop::getBounds() const
