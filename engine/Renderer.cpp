@@ -42,11 +42,11 @@ namespace Engine
         return defaultFont;
     }
 
-    void Renderer::render(int x, int y, int w, int h, SDL_Texture *texture)
+    void Renderer::render(int x, int y, int w, int h, SDL_Texture *texture, double angle)
     {
         SDL_Rect renderQuad = {x, y, w, h};
 
         // Render to screen
-        SDL_RenderCopyEx(renderer, texture, NULL, &renderQuad, 0.0, NULL, SDL_FLIP_NONE);
+        SDL_RenderCopyEx(renderer, texture, NULL, &renderQuad, angle, NULL, SDL_FLIP_NONE);
     }
 }

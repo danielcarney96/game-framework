@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <vector>
 #include <SDL.h>
 #include "Player.hpp"
@@ -28,6 +29,12 @@ namespace Game
         bool running() const;
 
     private:
+        struct ShopItem
+        {
+            std::string name;
+            Uint64 cost;
+        };
+
         SDL_Window *window;
         Engine::Renderer *renderer;
         Engine::Config *config;
@@ -37,6 +44,12 @@ namespace Game
         std::unique_ptr<MapGenerator> mapGenerator;
         std::vector<std::unique_ptr<ItemDrop>> itemDrops;
         std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
+
+        bool isShopOpen = false;
+        std::vector<ShopItem> shopItems;
+
+        void handleShopPurchase(int index);
+        void renderShopOverlay();
 
         bool isRunning;
     };

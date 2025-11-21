@@ -88,6 +88,12 @@ namespace Game
         itemDrops = std::move(generation.itemDrops);
         breakableBodies = std::move(generation.breakableBodies);
 
+        shopItems = {
+            {"Speed Boost (future)", 5},
+            {"Bigger Fragments (future)", 8},
+            {"Shield (future)", 12},
+            {"Radar (future)", 10}};
+
         isRunning = true;
         return true;
     }
@@ -129,6 +135,32 @@ namespace Game
                         SDL_GetWindowSize(window, &w, &h);
                         config->set("window_width", std::to_string(w).c_str());
                         config->set("window_height", std::to_string(h).c_str());
+                    }
+                }
+
+                if (event.key.keysym.sym == SDLK_s && event.key.repeat == 0)
+                {
+                    isShopOpen = !isShopOpen;
+                }
+
+                if (isShopOpen && event.key.repeat == 0)
+                {
+                    switch (event.key.keysym.sym)
+                    {
+                    case SDLK_1:
+                        handleShopPurchase(0);
+                        break;
+                    case SDLK_2:
+                        handleShopPurchase(1);
+                        break;
+                    case SDLK_3:
+                        handleShopPurchase(2);
+                        break;
+                    case SDLK_4:
+                        handleShopPurchase(3);
+                        break;
+                    default:
+                        break;
                     }
                 }
             }
@@ -250,7 +282,91 @@ namespace Game
         delete scoreTexture;
         scoreTexture = nullptr;
 
+        if (isShopOpen)
+        {
+            renderShopOverlay();
+        }
+
         SDL_RenderPresent(renderer->getRenderer());
+    }
+
+    void Game::handleShopPurchase(int index)
+    {
+        if (index < 0 || index >= static_cast<int>(shopItems.size()))
+        {
+            return;
+        }
+
+        const ShopItem &item = shopItems[index];
+        if (player->getScore() < item.cost)
+        {
+            return;
+        }
+
+        player->removeScore(item.cost);
+    }
+
+    void Game::renderShopOverlay()
+    {
+        SDL_Renderer *rawRenderer = renderer->getRenderer();
+        int w = atoi(config->get("window_width"));
+        int h = atoi(config->get("window_height"));
+
+        SDL_SetRenderDrawBlendMode(rawRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(rawRenderer, 0, 0, 0, 175);
+        SDL_Rect overlayRect{0, 0, w, h};
+        SDL_RenderFillRect(rawRenderer, &overlayRect);
+
+        Engine::Texture *title = new Engine::Texture(
+            "Shop - press S to close",
+            renderer,
+            {255, 255, 255, 255});
+
+        renderer->render(
+            (w - title->getWidth()) / 2,
+            40,
+            title->getWidth(),
+            title->getHeight(),
+            title->getTexture());
+
+        delete title;
+        title = nullptr;
+
+        int startY = 120;
+        int index = 1;
+        for (const auto &item : shopItems)
+        {
+            std::string line = std::to_string(index) + ". " + item.name + " - Cost: " + std::to_string(item.cost);
+            Engine::Texture *lineTexture = new Engine::Texture(line, renderer, {200, 200, 200, 255});
+
+            renderer->render(
+                60,
+                startY,
+                lineTexture->getWidth(),
+                lineTexture->getHeight(),
+                lineTexture->getTexture());
+
+            delete lineTexture;
+            lineTexture = nullptr;
+
+            startY += 50;
+            ++index;
+        }
+
+        Engine::Texture *hint = new Engine::Texture(
+            "Press 1-4 to purchase (spends score)",
+            renderer,
+            {180, 180, 180, 255});
+
+        renderer->render(
+            60,
+            startY + 20,
+            hint->getWidth(),
+            hint->getHeight(),
+            hint->getTexture());
+
+        delete hint;
+        hint = nullptr;
     }
 
     bool Game::running() const
