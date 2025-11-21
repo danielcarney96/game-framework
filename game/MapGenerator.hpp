@@ -31,7 +31,6 @@ namespace Game
 
     private:
         std::mt19937 rng;
-        std::vector<std::string> itemAssetPool;
         std::vector<std::string> breakableAssetPool;
         std::vector<std::string> enemyAssetPool;
 

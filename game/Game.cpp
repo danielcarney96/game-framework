@@ -213,6 +213,14 @@ namespace Game
             SDL_Rect enemyBounds = (*it)->getBounds();
             if (SDL_HasIntersection(&playerBounds, &enemyBounds))
             {
+                auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
+                if (drop->load(renderer, "assets/Galaxy.png"))
+                {
+                    drop->setPosition(enemyBounds.x, enemyBounds.y);
+                    drop->setBounds(mapWidth, mapHeight);
+                    itemDrops.push_back(std::move(drop));
+                }
+
                 player->takeDamage(1);
                 it = enemies.erase(it);
             }

@@ -5,16 +5,6 @@ namespace Game
 {
     MapGenerator::MapGenerator() : rng(std::random_device{}())
     {
-        itemAssetPool = {
-            "assets/Comet.png",
-            "assets/Comet2.png",
-            "assets/Asteroid.png",
-            "assets/Asteroid2.png",
-            "assets/Asteroid3.png",
-            "assets/Asteroid4.png",
-            "assets/Plasma.png",
-            "assets/Plasma2.png"};
-
         breakableAssetPool = {
             "assets/GasGiant.png",
             "assets/GasGiant2.png",
@@ -75,15 +65,10 @@ namespace Game
     {
         MapGenerationResult result;
 
-        if (renderer == nullptr || mapWidth <= 0 || mapHeight <= 0 || itemAssetPool.empty())
+        if (renderer == nullptr || mapWidth <= 0 || mapHeight <= 0)
         {
             return result;
         }
-
-        std::uniform_int_distribution<int> countDist(8, 14);
-        std::uniform_int_distribution<size_t> textureIndexDist(0, itemAssetPool.size() - 1);
-
-        const int targetCount = countDist(rng);
 
         std::uniform_int_distribution<int> breakableCountDist(2, 3);
         std::uniform_int_distribution<size_t> breakableIndexDist(0, breakableAssetPool.size() - 1);
@@ -132,48 +117,6 @@ namespace Game
 
             body->setPosition(candidate.x, candidate.y);
             result.breakableBodies.push_back(std::move(body));
-        }
-
-        for (int i = 0; i < targetCount; ++i)
-        {
-            auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
-            const std::string &assetPath = itemAssetPool[textureIndexDist(rng)];
-
-            if (!drop->load(renderer, assetPath))
-            {
-                continue;
-            }
-
-            const int maxX = std::max(0, mapWidth - drop->getTexture()->getWidth());
-            const int maxY = std::max(0, mapHeight - drop->getTexture()->getHeight());
-
-            std::uniform_int_distribution<int> xDist(0, maxX);
-            std::uniform_int_distribution<int> yDist(0, maxY);
-
-            SDL_Rect candidate = {0, 0, drop->getTexture()->getWidth(), drop->getTexture()->getHeight()};
-            bool placed = false;
-
-            for (int attempt = 0; attempt < 25; ++attempt)
-            {
-                candidate.x = xDist(rng);
-                candidate.y = yDist(rng);
-
-                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies, result.enemies))
-                {
-                    placed = true;
-                    break;
-                }
-            }
-
-            if (!placed)
-            {
-                candidate.x = xDist(rng);
-                candidate.y = yDist(rng);
-            }
-
-            drop->setPosition(candidate.x, candidate.y);
-            drop->setBounds(mapWidth, mapHeight);
-            result.itemDrops.push_back(std::move(drop));
         }
 
         const int enemyTarget = enemyCountDist(rng);
