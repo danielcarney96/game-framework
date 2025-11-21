@@ -184,12 +184,9 @@ namespace Game
         {
             if (currentWave < maxWave)
             {
-                startWave(++currentWave);
+                ++currentWave;
             }
-            else
-            {
-                startWave(currentWave); // keep spawning at final difficulty
-            }
+            startWave(currentWave);
         }
 
         SDL_Rect playerBounds = {
@@ -219,7 +216,7 @@ namespace Game
 
                 // Spawn player fragments to heal back up
                 const int baseDamage = 2 + ((currentWave - 1) / 3);
-                const int damage = std::min(baseDamage, std::max(1, player->getHealth() - 1));
+                const int damage = player->canTakeDamage() ? std::min(baseDamage, std::max(1, player->getHealth() - 1)) : 0;
                 const int fragments = damage;
                 const float scatterSpeed = 170.0f;
                 for (int i = 0; i < fragments; ++i)
@@ -239,7 +236,10 @@ namespace Game
                     }
                 }
 
-                player->takeDamage(damage);
+                if (player->canTakeDamage())
+                {
+                    player->takeDamage(damage);
+                }
                 it = enemies.erase(it);
             }
             else
@@ -396,17 +396,34 @@ namespace Game
         const int mapWidth = atoi(config->get("window_width"));
         const int mapHeight = atoi(config->get("window_height"));
 
-        breakableBodies.clear();
-        enemies.clear();
+        // Only generate the full map once; subsequent waves just add enemies.
+        if (wave == 1)
+        {
+            breakableBodies.clear();
+            enemies.clear();
 
-        MapGenerationResult generation = mapGenerator->generate(
-            renderer,
-            mapWidth,
-            mapHeight,
-            wave);
+            MapGenerationResult generation = mapGenerator->generate(
+                renderer,
+                mapWidth,
+                mapHeight,
+                wave);
 
-        breakableBodies = std::move(generation.breakableBodies);
-        enemies = std::move(generation.enemies);
+            breakableBodies = std::move(generation.breakableBodies);
+            enemies = std::move(generation.enemies);
+        }
+        else
+        {
+            // Keep existing drops/breakables; add new enemies entering from off-screen
+            auto newEnemies = mapGenerator->generateEnemiesOnly(
+                renderer,
+                mapWidth,
+                mapHeight,
+                wave);
+            enemies.insert(
+                enemies.end(),
+                std::make_move_iterator(newEnemies.begin()),
+                std::make_move_iterator(newEnemies.end()));
+        }
     }
 
     void Game::renderShopOverlay()

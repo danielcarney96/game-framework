@@ -30,6 +30,12 @@ namespace Game
             int mapHeight,
             int wave);
 
+        std::vector<std::unique_ptr<Enemy>> generateEnemiesOnly(
+            Engine::Renderer *renderer,
+            int mapWidth,
+            int mapHeight,
+            int wave);
+
     private:
         std::mt19937 rng;
         std::vector<std::string> breakableAssetPool;

@@ -103,6 +103,8 @@ namespace Game
 
         texturePosition.x = static_cast<int>(positionX);
         texturePosition.y = static_cast<int>(positionY);
+
+        updateInvulnerability(deltaTime);
     }
 
     void Player::wrapPosition(int mapWidth, int mapHeight)
@@ -156,11 +158,17 @@ namespace Game
 
     void Player::takeDamage(int amount)
     {
+        if (!canTakeDamage())
+        {
+            return;
+        }
+
         health -= amount;
         if (health < 0)
         {
             health = 0;
         }
+        invulnTimer = invulnDuration;
     }
 
     void Player::addScore(Uint64 score)
@@ -190,5 +198,22 @@ namespace Game
     double Player::getY()
     {
         return positionY;
+    }
+
+    bool Player::canTakeDamage() const
+    {
+        return invulnTimer <= 0.0f;
+    }
+
+    void Player::updateInvulnerability(float deltaTime)
+    {
+        if (invulnTimer > 0.0f)
+        {
+            invulnTimer -= deltaTime;
+            if (invulnTimer < 0.0f)
+            {
+                invulnTimer = 0.0f;
+            }
+        }
     }
 }

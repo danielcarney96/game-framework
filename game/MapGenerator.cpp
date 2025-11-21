@@ -170,4 +170,68 @@ namespace Game
 
         return result;
     }
+
+    std::vector<std::unique_ptr<Enemy>> MapGenerator::generateEnemiesOnly(
+        Engine::Renderer *renderer,
+        int mapWidth,
+        int mapHeight,
+        int wave)
+    {
+        std::vector<std::unique_ptr<Enemy>> enemies;
+        if (!renderer || mapWidth <= 0 || mapHeight <= 0)
+        {
+            return enemies;
+        }
+
+        std::uniform_int_distribution<int> enemyCountDist(
+            3 + wave,
+            4 + wave + wave / 2);
+        std::uniform_real_distribution<double> enemySpeedDist(
+            55.0 + wave * 4.0,
+            85.0 + wave * 5.5);
+        std::uniform_int_distribution<size_t> enemyIndexDist(0, enemyAssetPool.size() - 1);
+        std::uniform_int_distribution<int> sideDist(0, 3);
+
+        const int enemyTarget = std::max(1, enemyCountDist(rng));
+        for (int i = 0; i < enemyTarget; ++i)
+        {
+            auto enemy = std::make_unique<Enemy>(SDL_Rect{0, 0, 0, 0}, enemySpeedDist(rng));
+            const std::string &enemyAsset = enemyAssetPool[enemyIndexDist(rng)];
+
+            if (!enemy->load(renderer, enemyAsset))
+            {
+                continue;
+            }
+
+            int spawnSide = sideDist(rng);
+            int x = 0;
+            int y = 0;
+
+            switch (spawnSide)
+            {
+            case 0: // left
+                x = -enemy->getBounds().w;
+                y = rng() % mapHeight;
+                break;
+            case 1: // right
+                x = mapWidth;
+                y = rng() % mapHeight;
+                break;
+            case 2: // top
+                x = rng() % mapWidth;
+                y = -enemy->getBounds().h;
+                break;
+            case 3: // bottom
+            default:
+                x = rng() % mapWidth;
+                y = mapHeight;
+                break;
+            }
+
+            enemy->setPosition(x, y);
+            enemies.push_back(std::move(enemy));
+        }
+
+        return enemies;
+    }
 }

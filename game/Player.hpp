@@ -25,6 +25,8 @@ namespace Game
         int getHealth() const;
         int getMaxHealth() const;
         void takeDamage(int amount);
+        bool canTakeDamage() const;
+        void updateInvulnerability(float deltaTime);
 
         double getX();
         double getY();
@@ -35,6 +37,9 @@ namespace Game
         int health = 5;
         int maxHealth = 5;
         Uint64 score = 0;
+
+        float invulnTimer = 0.0f;
+        const float invulnDuration = 0.75f;
 
         bool keyUp = false;
         bool keyDown = false;
