@@ -83,13 +83,7 @@ namespace Game
         }
 
         mapGenerator = std::make_unique<MapGenerator>();
-        MapGenerationResult generation = mapGenerator->generate(
-            renderer,
-            atoi(config->get("window_width")),
-            atoi(config->get("window_height")));
-        itemDrops = std::move(generation.itemDrops);
-        breakableBodies = std::move(generation.breakableBodies);
-        enemies = std::move(generation.enemies);
+        startWave(currentWave);
 
         shopItems = {
             {"Speed Boost (future)", 5},
@@ -186,15 +180,16 @@ namespace Game
             drop->update(deltaTime);
         }
 
-        if (mapGenerator && itemDrops.empty() && breakableBodies.empty() && enemies.empty())
+        if (mapGenerator && enemies.empty())
         {
-            MapGenerationResult generation = mapGenerator->generate(
-                renderer,
-                mapWidth,
-                mapHeight);
-            itemDrops = std::move(generation.itemDrops);
-            breakableBodies = std::move(generation.breakableBodies);
-            enemies = std::move(generation.enemies);
+            if (currentWave < maxWave)
+            {
+                startWave(++currentWave);
+            }
+            else
+            {
+                startWave(currentWave); // keep spawning at final difficulty
+            }
         }
 
         SDL_Rect playerBounds = {
@@ -213,16 +208,38 @@ namespace Game
             SDL_Rect enemyBounds = (*it)->getBounds();
             if (SDL_HasIntersection(&playerBounds, &enemyBounds))
             {
-            auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
-            if (drop->load(renderer, "assets/Galaxy.png"))
-            {
-                drop->setPosition(enemyBounds.x, enemyBounds.y);
-                drop->setBounds(mapWidth, mapHeight);
-                drop->triggerSpawnPop(0.2f, 1.25f);
-                itemDrops.push_back(std::move(drop));
-            }
+                auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
+                if (drop->load(renderer, "assets/Galaxy.png"))
+                {
+                    drop->setPosition(enemyBounds.x, enemyBounds.y);
+                    drop->setBounds(mapWidth, mapHeight);
+                    drop->triggerSpawnPop(0.2f, 1.25f);
+                    itemDrops.push_back(std::move(drop));
+                }
 
-                player->takeDamage(1);
+                // Spawn player fragments to heal back up
+                const int baseDamage = 2 + ((currentWave - 1) / 3);
+                const int damage = std::min(baseDamage, std::max(1, player->getHealth() - 1));
+                const int fragments = damage;
+                const float scatterSpeed = 170.0f;
+                for (int i = 0; i < fragments; ++i)
+                {
+                    auto healDrop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
+                    if (healDrop->load(renderer, "assets/Asteroid.png"))
+                    {
+                        healDrop->setPosition(playerBounds.x, playerBounds.y);
+                        healDrop->setBounds(mapWidth, mapHeight);
+                        healDrop->setType(ItemDrop::Type::Heal, 1);
+
+                        float angle = static_cast<float>(i) / fragments * 6.28318f;
+                        healDrop->setVelocity(std::cos(angle) * scatterSpeed, std::sin(angle) * scatterSpeed);
+                        healDrop->setPickupDelay(0.25f);
+                        healDrop->triggerSpawnPop(0.2f, 1.35f);
+                        itemDrops.push_back(std::move(healDrop));
+                    }
+                }
+
+                player->takeDamage(damage);
                 it = enemies.erase(it);
             }
             else
@@ -261,9 +278,22 @@ namespace Game
         {
             SDL_Rect dropBounds = (*it)->getBounds();
 
+            if (!(*it)->canBePicked())
+            {
+                ++it;
+                continue;
+            }
+
             if (SDL_HasIntersection(&playerBounds, &dropBounds))
             {
-                player->addScore(1);
+                if ((*it)->getType() == ItemDrop::Type::Heal)
+                {
+                    player->addHealth((*it)->getHealAmount());
+                }
+                else
+                {
+                    player->addScore(1);
+                }
                 it = itemDrops.erase(it);
             }
             else
@@ -356,6 +386,29 @@ namespace Game
         player->removeScore(item.cost);
     }
 
+    void Game::startWave(int wave)
+    {
+        if (!mapGenerator || !renderer || !config)
+        {
+            return;
+        }
+
+        const int mapWidth = atoi(config->get("window_width"));
+        const int mapHeight = atoi(config->get("window_height"));
+
+        breakableBodies.clear();
+        enemies.clear();
+
+        MapGenerationResult generation = mapGenerator->generate(
+            renderer,
+            mapWidth,
+            mapHeight,
+            wave);
+
+        breakableBodies = std::move(generation.breakableBodies);
+        enemies = std::move(generation.enemies);
+    }
+
     void Game::renderShopOverlay()
     {
         int w = atoi(config->get("window_width"));
@@ -442,6 +495,15 @@ namespace Game
             hpLabel->getHeight(),
             hpLabel->getTexture());
         delete hpLabel;
+
+        Engine::Texture *waveLabel = new Engine::Texture("Wave " + std::to_string(currentWave), renderer, {255, 255, 255, 255});
+        renderer->render(
+            10,
+            40,
+            waveLabel->getWidth(),
+            waveLabel->getHeight(),
+            waveLabel->getTexture());
+        delete waveLabel;
     }
 
     bool Game::running() const

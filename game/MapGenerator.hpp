@@ -27,7 +27,8 @@ namespace Game
         MapGenerationResult generate(
             Engine::Renderer *renderer,
             int mapWidth,
-            int mapHeight);
+            int mapHeight,
+            int wave);
 
     private:
         std::mt19937 rng;

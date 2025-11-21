@@ -20,6 +20,7 @@ namespace Game
         Uint64 getScore() const;
         void addScore(Uint64 score);
         void removeScore(Uint64 score);
+        void addHealth(int amount);
 
         int getHealth() const;
         int getMaxHealth() const;

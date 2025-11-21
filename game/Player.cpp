@@ -173,6 +173,15 @@ namespace Game
         this->score -= score;
     }
 
+    void Player::addHealth(int amount)
+    {
+        health += amount;
+        if (health > maxHealth)
+        {
+            health = maxHealth;
+        }
+    }
+
     double Player::getX()
     {
         return positionX;

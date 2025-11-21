@@ -53,7 +53,10 @@ namespace Game
         void handleShopPurchase(int index);
         void renderShopOverlay();
         void renderHUD();
+        void startWave(int wave);
 
         bool isRunning;
+        int currentWave = 1;
+        const int maxWave = 10;
     };
 }

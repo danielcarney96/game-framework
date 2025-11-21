@@ -43,6 +43,7 @@ namespace Game
     {
         positionX += velocityX * deltaTime;
         positionY += velocityY * deltaTime;
+        ageSeconds += static_cast<float>(deltaTime);
 
         // Simple friction to slow the fragments over time
         velocityX *= 0.90f;
@@ -93,6 +94,12 @@ namespace Game
         mapHeight = height;
     }
 
+    void ItemDrop::setPickupDelay(float seconds)
+    {
+        pickupDelay = seconds;
+        ageSeconds = 0.0f;
+    }
+
     float ItemDrop::getAlpha() const
     {
         return alpha;
@@ -110,6 +117,27 @@ namespace Game
         spawnTimer = 0.0f;
         spawning = durationSeconds > 0.0f && startScale > 1.0f;
         scale = spawning ? startScale : 1.0f;
+    }
+
+    void ItemDrop::setType(Type type, int healAmount)
+    {
+        this->type = type;
+        this->healAmount = healAmount;
+    }
+
+    ItemDrop::Type ItemDrop::getType() const
+    {
+        return type;
+    }
+
+    int ItemDrop::getHealAmount() const
+    {
+        return healAmount;
+    }
+
+    bool ItemDrop::canBePicked() const
+    {
+        return ageSeconds >= pickupDelay;
     }
 
     SDL_Rect ItemDrop::getBounds() const

@@ -61,7 +61,8 @@ namespace Game
     MapGenerationResult MapGenerator::generate(
         Engine::Renderer *renderer,
         int mapWidth,
-        int mapHeight)
+        int mapHeight,
+        int wave)
     {
         MapGenerationResult result;
 
@@ -70,13 +71,19 @@ namespace Game
             return result;
         }
 
-        std::uniform_int_distribution<int> breakableCountDist(2, 3);
+        std::uniform_int_distribution<int> breakableCountDist(
+            2 + wave / 3,
+            3 + wave / 2);
         std::uniform_int_distribution<size_t> breakableIndexDist(0, breakableAssetPool.size() - 1);
         std::uniform_real_distribution<double> breakableScaleDist(1.6, 2.4);
-        std::uniform_int_distribution<int> enemyCountDist(3, 5);
-        std::uniform_real_distribution<double> enemySpeedDist(55.0, 85.0);
+        std::uniform_int_distribution<int> enemyCountDist(
+            3 + wave,
+            4 + wave + wave / 2);
+        std::uniform_real_distribution<double> enemySpeedDist(
+            55.0 + wave * 4.0,
+            85.0 + wave * 5.5);
 
-        const int breakableTarget = breakableCountDist(rng);
+        const int breakableTarget = std::max(1, breakableCountDist(rng));
 
         for (int i = 0; i < breakableTarget; ++i)
         {
@@ -119,7 +126,7 @@ namespace Game
             result.breakableBodies.push_back(std::move(body));
         }
 
-        const int enemyTarget = enemyCountDist(rng);
+        const int enemyTarget = std::max(1, enemyCountDist(rng));
         std::uniform_int_distribution<size_t> enemyIndexDist(0, enemyAssetPool.size() - 1);
         for (int i = 0; i < enemyTarget; ++i)
         {
