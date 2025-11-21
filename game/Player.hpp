@@ -34,6 +34,7 @@ namespace Game
 
         double getX() const;
         double getY() const;
+        void clearMovementInput();
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;

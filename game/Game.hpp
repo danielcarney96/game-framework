@@ -64,6 +64,9 @@ namespace Game
         void rollUpgradeOptions();
         void applyUpgrade(const UpgradeOption &option);
         void renderUpgradeOverlay();
+        void handleUpgradeInput(SDL_Event &event);
+        void selectUpgrade(size_t index);
+        SDL_Rect getUpgradeOptionRect(size_t index) const;
 
         bool isRunning;
         int currentWave = 1;
@@ -73,5 +76,6 @@ namespace Game
         int level = 1;
         bool upgradePending = false;
         std::vector<UpgradeOption> upgradeOptions;
+        int hoveredUpgradeIndex = 0;
     };
 }

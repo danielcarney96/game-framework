@@ -77,6 +77,16 @@ namespace Game
         }
     }
 
+    void Player::clearMovementInput()
+    {
+        keyUp = false;
+        keyDown = false;
+        keyLeft = false;
+        keyRight = false;
+        velocityX = 0.0;
+        velocityY = 0.0;
+    }
+
     void Player::update(float deltaTime)
     {
         velocityY = 0;
