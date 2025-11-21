@@ -21,6 +21,10 @@ namespace Game
         void addScore(Uint64 score);
         void removeScore(Uint64 score);
         void addHealth(int amount);
+        void addRegen(float amount);
+        void applyRegen(float deltaTime);
+        void addMoveSpeed(double amount);
+        double getMoveSpeed() const;
 
         int getHealth() const;
         int getMaxHealth() const;
@@ -28,8 +32,8 @@ namespace Game
         bool canTakeDamage() const;
         void updateInvulnerability(float deltaTime);
 
-        double getX();
-        double getY();
+        double getX() const;
+        double getY() const;
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
@@ -37,9 +41,11 @@ namespace Game
         int health = 5;
         int maxHealth = 5;
         Uint64 score = 0;
+        float regenPerSecond = 0.0f;
 
         float invulnTimer = 0.0f;
         const float invulnDuration = 0.75f;
+        float regenAccumulator = 0.0f;
 
         bool keyUp = false;
         bool keyDown = false;

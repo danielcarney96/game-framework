@@ -105,6 +105,7 @@ namespace Game
         texturePosition.y = static_cast<int>(positionY);
 
         updateInvulnerability(deltaTime);
+        applyRegen(deltaTime);
     }
 
     void Player::wrapPosition(int mapWidth, int mapHeight)
@@ -190,12 +191,41 @@ namespace Game
         }
     }
 
-    double Player::getX()
+    void Player::addRegen(float amount)
+    {
+        regenPerSecond += amount;
+    }
+
+    void Player::applyRegen(float deltaTime)
+    {
+        if (regenPerSecond > 0.0f && health < maxHealth)
+        {
+            regenAccumulator += regenPerSecond * deltaTime;
+            int heal = static_cast<int>(regenAccumulator);
+            if (heal > 0)
+            {
+                addHealth(heal);
+                regenAccumulator -= heal;
+            }
+        }
+    }
+
+    void Player::addMoveSpeed(double amount)
+    {
+        moveSpeed += amount;
+    }
+
+    double Player::getMoveSpeed() const
+    {
+        return moveSpeed;
+    }
+
+    double Player::getX() const
     {
         return positionX;
     }
 
-    double Player::getY()
+    double Player::getY() const
     {
         return positionY;
     }

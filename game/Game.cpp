@@ -1,5 +1,7 @@
 #include "Game.hpp"
 #include <SDL_image.h>
+#include <random>
+#include <algorithm>
 
 namespace Game
 {
@@ -85,12 +87,6 @@ namespace Game
         mapGenerator = std::make_unique<MapGenerator>();
         startWave(currentWave);
 
-        shopItems = {
-            {"Speed Boost (future)", 5},
-            {"Bigger Fragments (future)", 8},
-            {"Shield (future)", 12},
-            {"Radar (future)", 10}};
-
         isRunning = true;
         return true;
     }
@@ -135,30 +131,24 @@ namespace Game
                     }
                 }
 
-                if (event.key.keysym.sym == SDLK_s && event.key.repeat == 0)
-                {
-                    isShopOpen = !isShopOpen;
-                }
+            }
 
-                if (isShopOpen && event.key.repeat == 0)
+            if (upgradePending && event.type == SDL_KEYDOWN && event.key.repeat == 0)
+            {
+                int choice = -1;
+                if (event.key.keysym.sym == SDLK_1)
+                    choice = 0;
+                else if (event.key.keysym.sym == SDLK_2)
+                    choice = 1;
+                else if (event.key.keysym.sym == SDLK_3)
+                    choice = 2;
+
+                if (choice >= 0 && choice < static_cast<int>(upgradeOptions.size()))
                 {
-                    switch (event.key.keysym.sym)
-                    {
-                    case SDLK_1:
-                        handleShopPurchase(0);
-                        break;
-                    case SDLK_2:
-                        handleShopPurchase(1);
-                        break;
-                    case SDLK_3:
-                        handleShopPurchase(2);
-                        break;
-                    case SDLK_4:
-                        handleShopPurchase(3);
-                        break;
-                    default:
-                        break;
-                    }
+                    applyUpgrade(upgradeOptions[choice]);
+                    upgradePending = false;
+                    upgradeOptions.clear();
+                    maybeLevelUp(); // handle overflow xp
                 }
             }
 
@@ -180,6 +170,11 @@ namespace Game
             drop->update(deltaTime);
         }
 
+        if (upgradePending)
+        {
+            return;
+        }
+
         if (mapGenerator && enemies.empty())
         {
             if (currentWave < maxWave)
@@ -198,6 +193,36 @@ namespace Game
         for (auto &enemy : enemies)
         {
             enemy->updateTowardsPlayer(deltaTime, player->getX(), player->getY());
+        }
+
+        for (auto &moon : moons)
+        {
+            moon->update(deltaTime, player);
+        }
+
+        for (auto moonIt = moons.begin(); moonIt != moons.end(); ++moonIt)
+        {
+            SDL_Rect moonBounds = (*moonIt)->getBounds();
+            for (auto enemyIt = enemies.begin(); enemyIt != enemies.end();)
+            {
+                SDL_Rect enemyBounds = (*enemyIt)->getBounds();
+                if (SDL_HasIntersection(&moonBounds, &enemyBounds))
+                {
+                    auto drop = std::make_unique<ItemDrop>(SDL_Rect{0, 0, 0, 0});
+                    if (drop->load(renderer, "assets/Galaxy.png"))
+                    {
+                        drop->setPosition(enemyBounds.x, enemyBounds.y);
+                        drop->setBounds(mapWidth, mapHeight);
+                        drop->triggerSpawnPop(0.2f, 1.15f);
+                        itemDrops.push_back(std::move(drop));
+                    }
+                    enemyIt = enemies.erase(enemyIt);
+                }
+                else
+                {
+                    ++enemyIt;
+                }
+            }
         }
 
         for (auto it = enemies.begin(); it != enemies.end();)
@@ -293,6 +318,7 @@ namespace Game
                 else
                 {
                     player->addScore(1);
+                    addXP(1);
                 }
                 it = itemDrops.erase(it);
             }
@@ -338,6 +364,16 @@ namespace Game
                 enemy->getTexture()->getTexture());
         }
 
+        for (const auto &moon : moons)
+        {
+            renderer->render(
+                moon->getBounds().x,
+                moon->getBounds().y,
+                moon->getBounds().w,
+                moon->getBounds().h,
+                moon->getTexture()->getTexture());
+        }
+
         renderer->render(
             player->getX(),
             player->getY(),
@@ -345,149 +381,14 @@ namespace Game
             player->getTexture()->getHeight(),
             player->getTexture()->getTexture());
 
-        Engine::Texture *scoreTexture = new Engine::Texture(
-            std::to_string(player->getScore()),
-            renderer,
-            {255, 255, 255, 255});
-
-        renderer->render(
-            atoi(config->get("window_width")) - scoreTexture->getWidth() - 10,
-            10,
-            scoreTexture->getWidth(),
-            scoreTexture->getHeight(),
-            scoreTexture->getTexture());
-
-        delete scoreTexture;
-        scoreTexture = nullptr;
-
         renderHUD();
-
-        if (isShopOpen)
+        if (upgradePending)
         {
-            renderShopOverlay();
+            renderUpgradeOverlay();
         }
 
         SDL_RenderPresent(renderer->getRenderer());
     }
-
-    void Game::handleShopPurchase(int index)
-    {
-        if (index < 0 || index >= static_cast<int>(shopItems.size()))
-        {
-            return;
-        }
-
-        const ShopItem &item = shopItems[index];
-        if (player->getScore() < item.cost)
-        {
-            return;
-        }
-
-        player->removeScore(item.cost);
-    }
-
-    void Game::startWave(int wave)
-    {
-        if (!mapGenerator || !renderer || !config)
-        {
-            return;
-        }
-
-        const int mapWidth = atoi(config->get("window_width"));
-        const int mapHeight = atoi(config->get("window_height"));
-
-        // Only generate the full map once; subsequent waves just add enemies.
-        if (wave == 1)
-        {
-            breakableBodies.clear();
-            enemies.clear();
-
-            MapGenerationResult generation = mapGenerator->generate(
-                renderer,
-                mapWidth,
-                mapHeight,
-                wave);
-
-            breakableBodies = std::move(generation.breakableBodies);
-            enemies = std::move(generation.enemies);
-        }
-        else
-        {
-            // Keep existing drops/breakables; add new enemies entering from off-screen
-            auto newEnemies = mapGenerator->generateEnemiesOnly(
-                renderer,
-                mapWidth,
-                mapHeight,
-                wave);
-            enemies.insert(
-                enemies.end(),
-                std::make_move_iterator(newEnemies.begin()),
-                std::make_move_iterator(newEnemies.end()));
-        }
-    }
-
-    void Game::renderShopOverlay()
-    {
-        int w = atoi(config->get("window_width"));
-        int h = atoi(config->get("window_height"));
-
-        SDL_Rect overlayRect{0, 0, w, h};
-        SDL_SetRenderDrawBlendMode(renderer->getRenderer(), SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(renderer->getRenderer(), 0, 0, 0, 175);
-        SDL_RenderFillRect(renderer->getRenderer(), &overlayRect);
-
-        Engine::Texture *title = new Engine::Texture(
-            "Shop - press S to close",
-            renderer,
-            {255, 255, 255, 255});
-
-        renderer->render(
-            (w - title->getWidth()) / 2,
-            40,
-            title->getWidth(),
-            title->getHeight(),
-            title->getTexture());
-
-        delete title;
-        title = nullptr;
-
-        int startY = 120;
-        int index = 1;
-        for (const auto &item : shopItems)
-        {
-            std::string line = std::to_string(index) + ". " + item.name + " - Cost: " + std::to_string(item.cost);
-            Engine::Texture *lineTexture = new Engine::Texture(line, renderer, {200, 200, 200, 255});
-
-            renderer->render(
-                60,
-                startY,
-                lineTexture->getWidth(),
-                lineTexture->getHeight(),
-                lineTexture->getTexture());
-
-            delete lineTexture;
-            lineTexture = nullptr;
-
-            startY += 50;
-            ++index;
-        }
-
-        Engine::Texture *hint = new Engine::Texture(
-            "Press 1-4 to purchase (spends score)",
-            renderer,
-            {180, 180, 180, 255});
-
-        renderer->render(
-            60,
-            startY + 20,
-            hint->getWidth(),
-            hint->getHeight(),
-            hint->getTexture());
-
-        delete hint;
-        hint = nullptr;
-    }
-
     void Game::renderHUD()
     {
         const int barWidth = 200;
@@ -521,6 +422,152 @@ namespace Game
             waveLabel->getHeight(),
             waveLabel->getTexture());
         delete waveLabel;
+
+        std::string xpText = "LVL " + std::to_string(level) + "  XP " + std::to_string(xp) + "/" + std::to_string(xpToNext);
+        Engine::Texture *xpLabel = new Engine::Texture(xpText, renderer, {200, 200, 255, 255});
+        renderer->render(
+            10,
+            70,
+            xpLabel->getWidth(),
+            xpLabel->getHeight(),
+            xpLabel->getTexture());
+        delete xpLabel;
+    }
+
+    void Game::addXP(int amount)
+    {
+        xp += amount;
+        maybeLevelUp();
+    }
+
+    void Game::maybeLevelUp()
+    {
+        while (xp >= xpToNext)
+        {
+            xp -= xpToNext;
+            level++;
+            xpToNext += 3 + level;
+            upgradePending = true;
+            rollUpgradeOptions();
+        }
+    }
+
+    void Game::rollUpgradeOptions()
+    {
+        upgradeOptions.clear();
+        std::vector<UpgradeOption> pool = {
+            {"Move Speed +20", UpgradeType::MoveSpeed},
+            {"Max Health +1", UpgradeType::MaxHealth},
+            {"Regen +0.2/s", UpgradeType::Regen},
+            {"Add Moon", UpgradeType::Moon}};
+
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::shuffle(pool.begin(), pool.end(), gen);
+
+        const int count = std::min(3, static_cast<int>(pool.size()));
+        upgradeOptions.insert(upgradeOptions.end(), pool.begin(), pool.begin() + count);
+    }
+
+    void Game::applyUpgrade(const UpgradeOption &option)
+    {
+        switch (option.type)
+        {
+        case UpgradeType::MoveSpeed:
+            player->addMoveSpeed(20.0);
+            break;
+        case UpgradeType::MaxHealth:
+            player->addHealth(1);
+            break;
+        case UpgradeType::Regen:
+            player->addRegen(0.2f);
+            break;
+        case UpgradeType::Moon:
+        {
+            auto moon = std::make_unique<Moon>(SDL_Rect{0, 0, 0, 0}, 70.0f + static_cast<float>(moons.size()) * 10.0f, 2.5f);
+            if (moon->load(renderer, "assets/Asteroid2.png"))
+            {
+                moons.push_back(std::move(moon));
+            }
+            break;
+        }
+        }
+    }
+
+    void Game::renderUpgradeOverlay()
+    {
+        int w = atoi(config->get("window_width"));
+        int h = atoi(config->get("window_height"));
+        SDL_Rect overlayRect{0, 0, w, h};
+        SDL_SetRenderDrawBlendMode(renderer->getRenderer(), SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer->getRenderer(), 0, 0, 0, 200);
+        SDL_RenderFillRect(renderer->getRenderer(), &overlayRect);
+
+        Engine::Texture *title = new Engine::Texture(
+            "Choose an upgrade (1-3)",
+            renderer,
+            {255, 255, 255, 255});
+
+        renderer->render(
+            (w - title->getWidth()) / 2,
+            60,
+            title->getWidth(),
+            title->getHeight(),
+            title->getTexture());
+        delete title;
+
+        int startY = 140;
+        for (size_t i = 0; i < upgradeOptions.size(); ++i)
+        {
+            std::string line = std::to_string(static_cast<int>(i) + 1) + ". " + upgradeOptions[i].name;
+            Engine::Texture *option = new Engine::Texture(line, renderer, {200, 200, 200, 255});
+            renderer->render(
+                80,
+                startY,
+                option->getWidth(),
+                option->getHeight(),
+                option->getTexture());
+            startY += 50;
+            delete option;
+        }
+    }
+
+    void Game::startWave(int wave)
+    {
+        if (!mapGenerator || !renderer || !config)
+        {
+            return;
+        }
+
+        const int mapWidth = atoi(config->get("window_width"));
+        const int mapHeight = atoi(config->get("window_height"));
+
+        if (wave == 1)
+        {
+            breakableBodies.clear();
+            enemies.clear();
+
+            MapGenerationResult generation = mapGenerator->generate(
+                renderer,
+                mapWidth,
+                mapHeight,
+                wave);
+
+            breakableBodies = std::move(generation.breakableBodies);
+            enemies = std::move(generation.enemies);
+        }
+        else
+        {
+            auto newEnemies = mapGenerator->generateEnemiesOnly(
+                renderer,
+                mapWidth,
+                mapHeight,
+                wave);
+            enemies.insert(
+                enemies.end(),
+                std::make_move_iterator(newEnemies.begin()),
+                std::make_move_iterator(newEnemies.end()));
+        }
     }
 
     bool Game::running() const

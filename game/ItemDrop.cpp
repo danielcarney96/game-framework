@@ -10,6 +10,8 @@ namespace Game
     {
         positionX = static_cast<float>(texturePosition.x);
         positionY = static_cast<float>(texturePosition.y);
+        type = Type::Resource;
+        healAmount = 0;
     }
 
     ItemDrop::~ItemDrop()
