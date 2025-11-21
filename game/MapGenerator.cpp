@@ -24,12 +24,19 @@ namespace Game
             "assets/BlackHole2.png",
             "assets/BlackHole3t.png",
             "assets/BlackHole4.png"};
+
+        enemyAssetPool = {
+            "assets/Tech.png",
+            "assets/Tech2.png",
+            "assets/Ring10.png",
+            "assets/Ring11.png"};
     }
 
     bool MapGenerator::overlapsExisting(
         const SDL_Rect &candidate,
         const std::vector<std::unique_ptr<ItemDrop>> &existing,
-        const std::vector<std::unique_ptr<BreakableBody>> &breakables) const
+        const std::vector<std::unique_ptr<BreakableBody>> &breakables,
+        const std::vector<std::unique_ptr<Enemy>> &enemies) const
     {
         for (const auto &drop : existing)
         {
@@ -43,6 +50,15 @@ namespace Game
         for (const auto &body : breakables)
         {
             SDL_Rect other = body->getBounds();
+            if (SDL_HasIntersection(&candidate, &other))
+            {
+                return true;
+            }
+        }
+
+        for (const auto &enemy : enemies)
+        {
+            SDL_Rect other = enemy->getBounds();
             if (SDL_HasIntersection(&candidate, &other))
             {
                 return true;
@@ -72,6 +88,8 @@ namespace Game
         std::uniform_int_distribution<int> breakableCountDist(2, 3);
         std::uniform_int_distribution<size_t> breakableIndexDist(0, breakableAssetPool.size() - 1);
         std::uniform_real_distribution<double> breakableScaleDist(1.6, 2.4);
+        std::uniform_int_distribution<int> enemyCountDist(3, 5);
+        std::uniform_real_distribution<double> enemySpeedDist(55.0, 85.0);
 
         const int breakableTarget = breakableCountDist(rng);
 
@@ -99,7 +117,7 @@ namespace Game
                 candidate.x = xDist(rng);
                 candidate.y = yDist(rng);
 
-                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies))
+                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies, result.enemies))
                 {
                     placed = true;
                     break;
@@ -140,7 +158,7 @@ namespace Game
                 candidate.x = xDist(rng);
                 candidate.y = yDist(rng);
 
-                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies))
+                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies, result.enemies))
                 {
                     placed = true;
                     break;
@@ -156,6 +174,48 @@ namespace Game
             drop->setPosition(candidate.x, candidate.y);
             drop->setBounds(mapWidth, mapHeight);
             result.itemDrops.push_back(std::move(drop));
+        }
+
+        const int enemyTarget = enemyCountDist(rng);
+        std::uniform_int_distribution<size_t> enemyIndexDist(0, enemyAssetPool.size() - 1);
+        for (int i = 0; i < enemyTarget; ++i)
+        {
+            auto enemy = std::make_unique<Enemy>(SDL_Rect{0, 0, 0, 0}, enemySpeedDist(rng));
+            const std::string &enemyAsset = enemyAssetPool[enemyIndexDist(rng)];
+
+            if (!enemy->load(renderer, enemyAsset))
+            {
+                continue;
+            }
+
+            const int maxX = std::max(0, mapWidth - enemy->getBounds().w);
+            const int maxY = std::max(0, mapHeight - enemy->getBounds().h);
+            std::uniform_int_distribution<int> xDist(0, maxX);
+            std::uniform_int_distribution<int> yDist(0, maxY);
+
+            SDL_Rect candidate = {0, 0, enemy->getBounds().w, enemy->getBounds().h};
+            bool placed = false;
+
+            for (int attempt = 0; attempt < 25; ++attempt)
+            {
+                candidate.x = xDist(rng);
+                candidate.y = yDist(rng);
+
+                if (!overlapsExisting(candidate, result.itemDrops, result.breakableBodies, result.enemies))
+                {
+                    placed = true;
+                    break;
+                }
+            }
+
+            if (!placed)
+            {
+                candidate.x = xDist(rng);
+                candidate.y = yDist(rng);
+            }
+
+            enemy->setPosition(candidate.x, candidate.y);
+            result.enemies.push_back(std::move(enemy));
         }
 
         return result;

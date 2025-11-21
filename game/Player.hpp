@@ -21,12 +21,18 @@ namespace Game
         void addScore(Uint64 score);
         void removeScore(Uint64 score);
 
+        int getHealth() const;
+        int getMaxHealth() const;
+        void takeDamage(int amount);
+
         double getX();
         double getY();
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
 
+        int health = 5;
+        int maxHealth = 5;
         Uint64 score = 0;
 
         bool keyUp = false;

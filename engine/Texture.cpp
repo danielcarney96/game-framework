@@ -15,6 +15,7 @@ namespace Engine
         texture = SDL_CreateTextureFromSurface(renderer->getRenderer(), loadedSurface);
         if (texture == NULL)
         {
+            SDL_FreeSurface(loadedSurface);
             return;
         }
 

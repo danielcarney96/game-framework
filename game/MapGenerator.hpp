@@ -7,6 +7,7 @@
 #include <SDL.h>
 #include "ItemDrop.hpp"
 #include "BreakableBody.hpp"
+#include "Enemy.hpp"
 #include "../engine/Renderer.hpp"
 
 namespace Game
@@ -15,6 +16,7 @@ namespace Game
     {
         std::vector<std::unique_ptr<ItemDrop>> itemDrops;
         std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
+        std::vector<std::unique_ptr<Enemy>> enemies;
     };
 
     class MapGenerator
@@ -31,10 +33,12 @@ namespace Game
         std::mt19937 rng;
         std::vector<std::string> itemAssetPool;
         std::vector<std::string> breakableAssetPool;
+        std::vector<std::string> enemyAssetPool;
 
         bool overlapsExisting(
             const SDL_Rect &candidate,
             const std::vector<std::unique_ptr<ItemDrop>> &existing,
-            const std::vector<std::unique_ptr<BreakableBody>> &breakables) const;
+            const std::vector<std::unique_ptr<BreakableBody>> &breakables,
+            const std::vector<std::unique_ptr<Enemy>> &enemies) const;
     };
 }

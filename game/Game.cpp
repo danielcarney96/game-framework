@@ -59,7 +59,9 @@ namespace Game
             return false;
         }
 
-        renderer = new Engine::Renderer(window, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+        renderer = new Engine::Renderer(
+            window,
+            SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
         if (renderer == NULL)
         {
             printf("Failed to setup renderer\n");
@@ -87,6 +89,7 @@ namespace Game
             atoi(config->get("window_height")));
         itemDrops = std::move(generation.itemDrops);
         breakableBodies = std::move(generation.breakableBodies);
+        enemies = std::move(generation.enemies);
 
         shopItems = {
             {"Speed Boost (future)", 5},
@@ -183,7 +186,7 @@ namespace Game
             drop->update(deltaTime);
         }
 
-        if (mapGenerator && itemDrops.empty() && breakableBodies.empty())
+        if (mapGenerator && itemDrops.empty() && breakableBodies.empty() && enemies.empty())
         {
             MapGenerationResult generation = mapGenerator->generate(
                 renderer,
@@ -191,6 +194,7 @@ namespace Game
                 mapHeight);
             itemDrops = std::move(generation.itemDrops);
             breakableBodies = std::move(generation.breakableBodies);
+            enemies = std::move(generation.enemies);
         }
 
         SDL_Rect playerBounds = {
@@ -198,6 +202,31 @@ namespace Game
             static_cast<int>(player->getY()),
             player->getTexture()->getWidth(),
             player->getTexture()->getHeight()};
+
+        for (auto &enemy : enemies)
+        {
+            enemy->updateTowardsPlayer(deltaTime, player->getX(), player->getY());
+        }
+
+        for (auto it = enemies.begin(); it != enemies.end();)
+        {
+            SDL_Rect enemyBounds = (*it)->getBounds();
+            if (SDL_HasIntersection(&playerBounds, &enemyBounds))
+            {
+                player->takeDamage(1);
+                it = enemies.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        if (player->getHealth() <= 0)
+        {
+            isRunning = false;
+            return;
+        }
 
         for (auto it = breakableBodies.begin(); it != breakableBodies.end();)
         {
@@ -260,6 +289,16 @@ namespace Game
                 drop->getTexture()->getTexture());
         }
 
+        for (const auto &enemy : enemies)
+        {
+            renderer->render(
+                enemy->getX(),
+                enemy->getY(),
+                enemy->getBounds().w,
+                enemy->getBounds().h,
+                enemy->getTexture()->getTexture());
+        }
+
         renderer->render(
             player->getX(),
             player->getY(),
@@ -281,6 +320,8 @@ namespace Game
 
         delete scoreTexture;
         scoreTexture = nullptr;
+
+        renderHUD();
 
         if (isShopOpen)
         {
@@ -308,14 +349,13 @@ namespace Game
 
     void Game::renderShopOverlay()
     {
-        SDL_Renderer *rawRenderer = renderer->getRenderer();
         int w = atoi(config->get("window_width"));
         int h = atoi(config->get("window_height"));
 
-        SDL_SetRenderDrawBlendMode(rawRenderer, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(rawRenderer, 0, 0, 0, 175);
         SDL_Rect overlayRect{0, 0, w, h};
-        SDL_RenderFillRect(rawRenderer, &overlayRect);
+        SDL_SetRenderDrawBlendMode(renderer->getRenderer(), SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer->getRenderer(), 0, 0, 0, 175);
+        SDL_RenderFillRect(renderer->getRenderer(), &overlayRect);
 
         Engine::Texture *title = new Engine::Texture(
             "Shop - press S to close",
@@ -369,6 +409,32 @@ namespace Game
         hint = nullptr;
     }
 
+    void Game::renderHUD()
+    {
+        const int barWidth = 200;
+        const int barHeight = 20;
+        const float healthRatio = static_cast<float>(player->getHealth()) / static_cast<float>(player->getMaxHealth());
+        int filledWidth = static_cast<int>(barWidth * std::max(0.0f, std::min(1.0f, healthRatio)));
+
+        SDL_Rect backgroundRect{10, 10, barWidth, barHeight};
+        SDL_SetRenderDrawBlendMode(renderer->getRenderer(), SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer->getRenderer(), 50, 50, 50, 200);
+        SDL_RenderFillRect(renderer->getRenderer(), &backgroundRect);
+
+        SDL_Rect fillRect{10, 10, filledWidth, barHeight};
+        SDL_SetRenderDrawColor(renderer->getRenderer(), 200, 50, 50, 230);
+        SDL_RenderFillRect(renderer->getRenderer(), &fillRect);
+
+        Engine::Texture *hpLabel = new Engine::Texture("HP", renderer, {255, 255, 255, 255});
+        renderer->render(
+            14,
+            12,
+            hpLabel->getWidth(),
+            hpLabel->getHeight(),
+            hpLabel->getTexture());
+        delete hpLabel;
+    }
+
     bool Game::running() const
     {
         return isRunning;
@@ -384,6 +450,7 @@ namespace Game
 
         itemDrops.clear();
         breakableBodies.clear();
+        enemies.clear();
 
         if (player)
         {

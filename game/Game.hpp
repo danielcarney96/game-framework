@@ -8,6 +8,7 @@
 #include "Background.hpp"
 #include "ItemDrop.hpp"
 #include "BreakableBody.hpp"
+#include "Enemy.hpp"
 #include "MapGenerator.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
@@ -44,12 +45,14 @@ namespace Game
         std::unique_ptr<MapGenerator> mapGenerator;
         std::vector<std::unique_ptr<ItemDrop>> itemDrops;
         std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
+        std::vector<std::unique_ptr<class Enemy>> enemies;
 
         bool isShopOpen = false;
         std::vector<ShopItem> shopItems;
 
         void handleShopPurchase(int index);
         void renderShopOverlay();
+        void renderHUD();
 
         bool isRunning;
     };

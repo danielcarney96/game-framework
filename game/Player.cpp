@@ -144,6 +144,25 @@ namespace Game
         return score;
     }
 
+    int Player::getHealth() const
+    {
+        return health;
+    }
+
+    int Player::getMaxHealth() const
+    {
+        return maxHealth;
+    }
+
+    void Player::takeDamage(int amount)
+    {
+        health -= amount;
+        if (health < 0)
+        {
+            health = 0;
+        }
+    }
+
     void Player::addScore(Uint64 score)
     {
         this->score += score;
