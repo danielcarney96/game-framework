@@ -13,6 +13,7 @@
 #include "MapGenerator.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
+#include "../engine/ui/OptionList.hpp"
 
 namespace Game
 {
@@ -66,7 +67,6 @@ namespace Game
         void renderUpgradeOverlay();
         void handleUpgradeInput(SDL_Event &event);
         void selectUpgrade(size_t index);
-        SDL_Rect getUpgradeOptionRect(size_t index) const;
 
         bool isRunning;
         int currentWave = 1;
@@ -76,6 +76,6 @@ namespace Game
         int level = 1;
         bool upgradePending = false;
         std::vector<UpgradeOption> upgradeOptions;
-        int hoveredUpgradeIndex = 0;
+        Engine::UI::OptionList upgradeList{320, 90, 18};
     };
 }

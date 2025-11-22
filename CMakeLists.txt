@@ -8,8 +8,8 @@ find_package(SDL2 REQUIRED)
 find_package(SDL2_image REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 
-file(GLOB ENGINE_SOURCES engine/*.cpp)
-file(GLOB GAME_SOURCES game/*.cpp)
+file(GLOB_RECURSE ENGINE_SOURCES engine/*.cpp)
+file(GLOB_RECURSE GAME_SOURCES game/*.cpp)
 
 add_executable(app main.cpp ${ENGINE_SOURCES} ${GAME_SOURCES})
 

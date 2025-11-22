@@ -130,7 +130,6 @@ namespace Game
                         config->set("window_height", std::to_string(h).c_str());
                     }
                 }
-
             }
 
             if (upgradePending)
@@ -382,6 +381,7 @@ namespace Game
 
         SDL_RenderPresent(renderer->getRenderer());
     }
+
     void Game::renderHUD()
     {
         const int barWidth = 200;
@@ -441,7 +441,6 @@ namespace Game
             level++;
             xpToNext += 3 + level;
             upgradePending = true;
-            hoveredUpgradeIndex = 0;
             rollUpgradeOptions();
         }
     }
@@ -461,6 +460,15 @@ namespace Game
 
         const int count = std::min(3, static_cast<int>(pool.size()));
         upgradeOptions.insert(upgradeOptions.end(), pool.begin(), pool.begin() + count);
+
+        std::vector<Engine::UI::OptionItem> items;
+        items.reserve(upgradeOptions.size());
+        for (size_t i = 0; i < upgradeOptions.size(); ++i)
+        {
+            items.push_back({upgradeOptions[i].name, std::to_string(static_cast<int>(i) + 1)});
+        }
+        upgradeList.setItems(items);
+        upgradeList.setHovered(0);
     }
 
     void Game::applyUpgrade(const UpgradeOption &option)
@@ -492,6 +500,7 @@ namespace Game
     {
         int w = atoi(config->get("window_width"));
         int h = atoi(config->get("window_height"));
+        upgradeList.setLayout(w, 150);
         SDL_Rect overlayRect{0, 0, w, h};
         SDL_SetRenderDrawBlendMode(renderer->getRenderer(), SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer->getRenderer(), 0, 0, 0, 200);
@@ -521,45 +530,12 @@ namespace Game
             hint->getTexture());
         delete hint;
 
-        if (hoveredUpgradeIndex >= static_cast<int>(upgradeOptions.size()))
-        {
-            hoveredUpgradeIndex = static_cast<int>(upgradeOptions.size()) - 1;
-        }
-        if (hoveredUpgradeIndex < 0 && !upgradeOptions.empty())
-        {
-            hoveredUpgradeIndex = 0;
-        }
+        Engine::UI::PanelStyle defaultStyle{{40, 50, 60, 200}, {100, 120, 150, 255}, 1, true};
+        Engine::UI::PanelStyle hoverStyle{{70, 80, 110, 230}, {150, 180, 200, 255}, 2, true};
+        SDL_Color textColor{255, 255, 255, 255};
+        SDL_Color mutedText{210, 210, 220, 255};
 
-        for (size_t i = 0; i < upgradeOptions.size(); ++i)
-        {
-            SDL_Rect cardRect = getUpgradeOptionRect(i);
-            const bool hovered = static_cast<int>(i) == hoveredUpgradeIndex;
-
-            SDL_SetRenderDrawColor(renderer->getRenderer(), hovered ? 70 : 40, hovered ? 80 : 50, hovered ? 110 : 60, hovered ? 230 : 200);
-            SDL_RenderFillRect(renderer->getRenderer(), &cardRect);
-
-            SDL_SetRenderDrawColor(renderer->getRenderer(), hovered ? 150 : 100, hovered ? 180 : 120, 200, 255);
-            SDL_RenderDrawRect(renderer->getRenderer(), &cardRect);
-
-            std::string keyLabel = std::to_string(static_cast<int>(i) + 1);
-            Engine::Texture *key = new Engine::Texture(keyLabel, renderer, hovered ? SDL_Color{240, 240, 255, 255} : SDL_Color{200, 200, 210, 255});
-            renderer->render(
-                cardRect.x + 16,
-                cardRect.y + (cardRect.h - key->getHeight()) / 2,
-                key->getWidth(),
-                key->getHeight(),
-                key->getTexture());
-            delete key;
-
-            Engine::Texture *option = new Engine::Texture(upgradeOptions[i].name, renderer, hovered ? SDL_Color{255, 255, 255, 255} : SDL_Color{210, 210, 220, 255});
-            renderer->render(
-                cardRect.x + 60,
-                cardRect.y + (cardRect.h - option->getHeight()) / 2,
-                option->getWidth(),
-                option->getHeight(),
-                option->getTexture());
-            delete option;
-        }
+        upgradeList.render(renderer, textColor, mutedText, defaultStyle, hoverStyle);
     }
 
     void Game::handleUpgradeInput(SDL_Event &event)
@@ -569,67 +545,13 @@ namespace Game
             return;
         }
 
-        if (event.type == SDL_MOUSEMOTION)
+        int w = atoi(config->get("window_width"));
+        upgradeList.setLayout(w, 150);
+
+        int choice = upgradeList.handleEvent(event);
+        if (choice >= 0 && choice < static_cast<int>(upgradeOptions.size()))
         {
-            SDL_Point p{event.motion.x, event.motion.y};
-            for (size_t i = 0; i < upgradeOptions.size(); ++i)
-            {
-                SDL_Rect rect = getUpgradeOptionRect(i);
-                if (SDL_PointInRect(&p, &rect))
-                {
-                    hoveredUpgradeIndex = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
-        else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)
-        {
-            SDL_Point p{event.button.x, event.button.y};
-            for (size_t i = 0; i < upgradeOptions.size(); ++i)
-            {
-                SDL_Rect rect = getUpgradeOptionRect(i);
-                if (SDL_PointInRect(&p, &rect))
-                {
-                    selectUpgrade(i);
-                    return;
-                }
-            }
-        }
-        else if (event.type == SDL_KEYDOWN && event.key.repeat == 0)
-        {
-            int choice = -1;
-            if (event.key.keysym.sym == SDLK_1)
-                choice = 0;
-            else if (event.key.keysym.sym == SDLK_2)
-                choice = 1;
-            else if (event.key.keysym.sym == SDLK_3)
-                choice = 2;
-
-            if (choice >= 0)
-            {
-                selectUpgrade(static_cast<size_t>(choice));
-                return;
-            }
-
-            int delta = 0;
-            if (event.key.keysym.sym == SDLK_UP || event.key.keysym.sym == SDLK_LEFT)
-                delta = -1;
-            else if (event.key.keysym.sym == SDLK_DOWN || event.key.keysym.sym == SDLK_RIGHT)
-                delta = 1;
-
-            if (delta != 0 && !upgradeOptions.empty())
-            {
-                int count = static_cast<int>(upgradeOptions.size());
-                hoveredUpgradeIndex = (hoveredUpgradeIndex + delta + count) % count;
-            }
-
-            if (event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER || event.key.keysym.sym == SDLK_SPACE)
-            {
-                if (hoveredUpgradeIndex >= 0 && hoveredUpgradeIndex < static_cast<int>(upgradeOptions.size()))
-                {
-                    selectUpgrade(static_cast<size_t>(hoveredUpgradeIndex));
-                }
-            }
+            selectUpgrade(static_cast<size_t>(choice));
         }
     }
 
@@ -643,21 +565,8 @@ namespace Game
         applyUpgrade(upgradeOptions[index]);
         upgradePending = false;
         upgradeOptions.clear();
-        hoveredUpgradeIndex = 0;
+        upgradeList.setItems({});
         maybeLevelUp(); // handle overflow xp
-    }
-
-    SDL_Rect Game::getUpgradeOptionRect(size_t index) const
-    {
-        int w = atoi(config->get("window_width"));
-        const int cardWidth = std::max(220, std::min(w - 160, 520));
-        const int cardHeight = 80;
-        const int startY = 150;
-        const int spacing = 18;
-
-        int x = (w - cardWidth) / 2;
-        int y = startY + static_cast<int>(index) * (cardHeight + spacing);
-        return SDL_Rect{x, y, cardWidth, cardHeight};
     }
 
     void Game::startWave(int wave)
