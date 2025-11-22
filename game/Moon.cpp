@@ -39,11 +39,12 @@ namespace Game
         }
 
         angle += angularSpeed * deltaTime;
+        const float offsetAngle = baseAngle + angle;
         const float px = static_cast<float>(player->getX() + player->getTexture()->getWidth() * 0.5);
         const float py = static_cast<float>(player->getY() + player->getTexture()->getHeight() * 0.5);
 
-        texturePosition.x = static_cast<int>(px + std::cos(angle) * radius - texture->getWidth() * 0.5f);
-        texturePosition.y = static_cast<int>(py + std::sin(angle) * radius - texture->getHeight() * 0.5f);
+        texturePosition.x = static_cast<int>(px + std::cos(offsetAngle) * radius - texture->getWidth() * 0.5f);
+        texturePosition.y = static_cast<int>(py + std::sin(offsetAngle) * radius - texture->getHeight() * 0.5f);
     }
 
     SDL_Rect Moon::getBounds() const
@@ -53,5 +54,16 @@ namespace Game
             texturePosition.y,
             texture ? texture->getWidth() : 0,
             texture ? texture->getHeight() : 0};
+    }
+
+    void Moon::setOrbitPhase(float angle)
+    {
+        baseAngle = angle;
+        this->angle = 0.0f;
+    }
+
+    void Moon::setRadius(float r)
+    {
+        radius = r;
     }
 }

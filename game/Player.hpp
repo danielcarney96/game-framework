@@ -1,7 +1,10 @@
 #pragma once
 
 #include <SDL.h>
+#include <vector>
+#include <memory>
 #include "../engine/Entity.hpp"
+#include "Upgrade.hpp"
 
 namespace Game
 {
@@ -35,6 +38,9 @@ namespace Game
         double getX() const;
         double getY() const;
         void clearMovementInput();
+        UpgradeEffect *addUpgrade(std::unique_ptr<UpgradeEffect> upgrade);
+        bool hasUpgrade(UpgradeType type) const;
+        const std::vector<std::unique_ptr<UpgradeEffect>> &getUpgrades() const;
 
     private:
         double moveSpeed, velocityX, velocityY, positionX, positionY;
@@ -52,5 +58,7 @@ namespace Game
         bool keyDown = false;
         bool keyLeft = false;
         bool keyRight = false;
+
+        std::vector<std::unique_ptr<UpgradeEffect>> upgrades;
     };
 }

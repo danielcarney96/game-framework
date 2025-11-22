@@ -11,6 +11,7 @@
 #include "Enemy.hpp"
 #include "Moon.hpp"
 #include "MapGenerator.hpp"
+#include "Upgrade.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
 #include "../engine/ui/OptionList.hpp"
@@ -32,14 +33,6 @@ namespace Game
         bool running() const;
 
     private:
-        enum class UpgradeType
-        {
-            MoveSpeed,
-            MaxHealth,
-            Regen,
-            Moon
-        };
-
         struct UpgradeOption
         {
             std::string name;
@@ -56,7 +49,7 @@ namespace Game
         std::vector<std::unique_ptr<ItemDrop>> itemDrops;
         std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
         std::vector<std::unique_ptr<class Enemy>> enemies;
-        std::vector<std::unique_ptr<class Moon>> moons;
+        std::vector<class Moon *> moons;
 
         void renderHUD();
         void startWave(int wave);
@@ -67,6 +60,7 @@ namespace Game
         void renderUpgradeOverlay();
         void handleUpgradeInput(SDL_Event &event);
         void selectUpgrade(size_t index);
+        void rebalanceMoons();
 
         bool isRunning;
         int currentWave = 1;

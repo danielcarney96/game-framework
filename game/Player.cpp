@@ -1,6 +1,8 @@
 #include <iostream>
 #include "Player.hpp"
 #include "../engine/Texture.hpp"
+#include <algorithm>
+#include <memory>
 
 namespace Game
 {
@@ -255,5 +257,26 @@ namespace Game
                 invulnTimer = 0.0f;
             }
         }
+    }
+
+    UpgradeEffect *Player::addUpgrade(std::unique_ptr<UpgradeEffect> upgrade)
+    {
+        UpgradeEffect *raw = upgrade.get();
+        upgrades.push_back(std::move(upgrade));
+        return raw;
+    }
+
+    bool Player::hasUpgrade(UpgradeType type) const
+    {
+        return std::any_of(
+            upgrades.begin(),
+            upgrades.end(),
+            [type](const std::unique_ptr<UpgradeEffect> &u)
+            { return u && u->getType() == type; });
+    }
+
+    const std::vector<std::unique_ptr<UpgradeEffect>> &Player::getUpgrades() const
+    {
+        return upgrades;
     }
 }

@@ -2,6 +2,8 @@
 #include <SDL_image.h>
 #include <random>
 #include <algorithm>
+#include <cmath>
+#include <memory>
 
 namespace Game
 {
@@ -476,23 +478,50 @@ namespace Game
         switch (option.type)
         {
         case UpgradeType::MoveSpeed:
+            player->addUpgrade(std::make_unique<BasicUpgrade>(UpgradeType::MoveSpeed, option.name));
             player->addMoveSpeed(20.0);
             break;
         case UpgradeType::MaxHealth:
+            player->addUpgrade(std::make_unique<BasicUpgrade>(UpgradeType::MaxHealth, option.name));
             player->addHealth(1);
             break;
         case UpgradeType::Regen:
+            player->addUpgrade(std::make_unique<BasicUpgrade>(UpgradeType::Regen, option.name));
             player->addRegen(0.2f);
             break;
         case UpgradeType::Moon:
         {
-            auto moon = std::make_unique<Moon>(SDL_Rect{0, 0, 0, 0}, 70.0f + static_cast<float>(moons.size()) * 10.0f, 2.5f);
+            constexpr float moonRadius = 90.0f;
+            auto moon = std::make_unique<Moon>(SDL_Rect{0, 0, 0, 0}, moonRadius, 2.5f);
             if (moon->load(renderer, "assets/Asteroid2.png"))
             {
-                moons.push_back(std::move(moon));
+                Moon *moonPtr = moon.get();
+                player->addUpgrade(std::move(moon));
+                moons.push_back(moonPtr);
+                rebalanceMoons();
             }
             break;
         }
+        }
+    }
+
+    void Game::rebalanceMoons()
+    {
+        if (moons.empty())
+        {
+            return;
+        }
+
+        const float twoPi = 6.28318530718f;
+        const float step = twoPi / static_cast<float>(moons.size());
+        constexpr float moonRadius = 90.0f;
+        for (size_t i = 0; i < moons.size(); ++i)
+        {
+            if (moons[i])
+            {
+                moons[i]->setOrbitPhase(step * static_cast<float>(i));
+                moons[i]->setRadius(moonRadius);
+            }
         }
     }
 
@@ -623,6 +652,7 @@ namespace Game
         itemDrops.clear();
         breakableBodies.clear();
         enemies.clear();
+        moons.clear();
 
         if (player)
         {
