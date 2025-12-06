@@ -27,7 +27,7 @@ namespace Game
 
     bool Player::load(Engine::Renderer *renderer)
     {
-        texture = new Engine::Texture("assets/Baren.png", renderer);
+        texture = new Engine::Texture("assets/new/Planet.PNG", renderer);
         if (texture == NULL)
         {
             return false;

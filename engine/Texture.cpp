@@ -1,10 +1,11 @@
 #include "Texture.hpp"
+#include "Assets.hpp"
 
 namespace Engine
 {
     Texture::Texture(std::string path, Renderer *renderer)
     {
-        SDL_Surface *loadedSurface = IMG_Load(path.c_str());
+        SDL_Surface *loadedSurface = IMG_Load(Assets::resolve(path).c_str());
         if (loadedSurface == NULL)
         {
             return;

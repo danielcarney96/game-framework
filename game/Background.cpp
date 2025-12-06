@@ -4,7 +4,7 @@ namespace Game
 {
     bool Background::load(Engine::Renderer *renderer)
     {
-        texture = new Engine::Texture("assets/Background.png", renderer);
+        texture = new Engine::Texture("assets/new/BG-light.JPEG", renderer);
         if (texture == NULL)
         {
             return false;

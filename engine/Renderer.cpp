@@ -1,4 +1,5 @@
 #include "Renderer.hpp"
+#include "Assets.hpp"
 
 namespace Engine
 {
@@ -11,8 +12,10 @@ namespace Engine
             return;
         }
 
+        Assets::init();
+
         // Set a default font
-        defaultFont = TTF_OpenFont("assets/SpaceNova.otf", 28);
+        defaultFont = TTF_OpenFont(Assets::resolve("assets/SpaceNova.otf").c_str(), 28);
         if (defaultFont == NULL)
         {
             SDL_DestroyRenderer(renderer);

@@ -1,23 +1,14 @@
 #pragma once
 
 #include <memory>
-#include <string>
-#include <vector>
 #include <SDL.h>
-#include "Player.hpp"
-#include "Background.hpp"
-#include "ItemDrop.hpp"
-#include "BreakableBody.hpp"
-#include "Enemy.hpp"
-#include "Moon.hpp"
-#include "MapGenerator.hpp"
-#include "Upgrade.hpp"
 #include "../engine/Renderer.hpp"
 #include "../engine/Config.hpp"
-#include "../engine/ui/OptionList.hpp"
 
 namespace Game
 {
+    class Gameplay;
+
     class Game
     {
     public:
@@ -33,43 +24,13 @@ namespace Game
         bool running() const;
 
     private:
-        struct UpgradeOption
-        {
-            std::string name;
-            UpgradeType type;
-        };
+        void handleWindowEvent(SDL_Event &event);
 
         SDL_Window *window;
         Engine::Renderer *renderer;
         Engine::Config *config;
-
-        Player *player;
-        Background *background;
-        std::unique_ptr<MapGenerator> mapGenerator;
-        std::vector<std::unique_ptr<ItemDrop>> itemDrops;
-        std::vector<std::unique_ptr<BreakableBody>> breakableBodies;
-        std::vector<std::unique_ptr<class Enemy>> enemies;
-        std::vector<class Moon *> moons;
-
-        void renderHUD();
-        void startWave(int wave);
-        void addXP(int amount);
-        void maybeLevelUp();
-        void rollUpgradeOptions();
-        void applyUpgrade(const UpgradeOption &option);
-        void renderUpgradeOverlay();
-        void handleUpgradeInput(SDL_Event &event);
-        void selectUpgrade(size_t index);
-        void rebalanceMoons();
-
         bool isRunning;
-        int currentWave = 1;
-        const int maxWave = 10;
-        int xp = 0;
-        int xpToNext = 5;
-        int level = 1;
-        bool upgradePending = false;
-        std::vector<UpgradeOption> upgradeOptions;
-        Engine::UI::OptionList upgradeList{320, 90, 18};
+
+        std::unique_ptr<Gameplay> gameplay;
     };
 }
